@@ -12,10 +12,10 @@ object HistoryExportFormatter {
         runs.joinToString(separator = "\n", postfix = if (runs.isEmpty()) "" else "\n") { recordJson(it) }
 
     fun csv(runs: List<ExtractionRunEntity>): String = buildString {
-        append("id,source_url,page_title,selector,http_status,created_at,results_json\r\n")
+        append("id,source_url,page_title,selector,http_status,created_at,extraction_type,results_json,structured_results_json\r\n")
         runs.forEach { run ->
             val fields = listOf(run.id.toString(), run.sourceUrl, run.pageTitle, run.selector,
-                run.httpStatus.toString(), run.createdAt.toString(), run.resultsJson)
+                run.httpStatus.toString(), run.createdAt.toString(), run.extractionType, run.resultsJson, run.structuredResultsJson.orEmpty())
             append(fields.joinToString(",") { csvCell(it) }).append("\r\n")
         }
     }
@@ -29,7 +29,9 @@ object HistoryExportFormatter {
             append("    <selector>").append(xmlEscape(run.selector)).append("</selector>\n")
             append("    <httpStatus>").append(run.httpStatus).append("</httpStatus>\n")
             append("    <createdAt>").append(run.createdAt).append("</createdAt>\n")
+            append("    <extractionType>").append(xmlEscape(run.extractionType)).append("</extractionType>\n")
             append("    <resultsJson>").append(xmlEscape(run.resultsJson)).append("</resultsJson>\n")
+            run.structuredResultsJson?.let { append("    <structuredResultsJson>").append(xmlEscape(it)).append("</structuredResultsJson>\n") }
             append("  </extraction>\n")
         }
         append("</extractions>\n")
@@ -37,7 +39,7 @@ object HistoryExportFormatter {
 
     private fun recordJson(run: ExtractionRunEntity): String {
         val results = run.resultsJson.takeIf { it.isNotBlank() } ?: "[]"
-        return """{"id":${run.id},"sourceUrl":"${jsonEscape(run.sourceUrl)}","pageTitle":"${jsonEscape(run.pageTitle)}","selector":"${jsonEscape(run.selector)}","httpStatus":${run.httpStatus},"createdAt":${run.createdAt},"results":$results}"""
+        return """{"id":${run.id},"sourceUrl":"${jsonEscape(run.sourceUrl)}","pageTitle":"${jsonEscape(run.pageTitle)}","selector":"${jsonEscape(run.selector)}","httpStatus":${run.httpStatus},"createdAt":${run.createdAt} ,"extractionType":"${jsonEscape(run.extractionType)}","results":$results,"structuredResults":${run.structuredResultsJson ?: "null"}}"""
     }
 
     private fun jsonEscape(value: String): String = buildString {

@@ -399,7 +399,15 @@ private fun DataScreen(modifier: Modifier = Modifier, database: SetuSferaDatabas
                             Text(run.pageTitle.ifBlank { run.sourceUrl }, style = MaterialTheme.typography.titleMedium)
                             Text(run.sourceUrl, style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant)
-                            Text("CSS: ${run.selector}", style = MaterialTheme.typography.labelMedium)
+                            Text(if (run.extractionType == "structured") "Fields: ${run.selector.lines().count { it.isNotBlank() && !it.trim().startsWith("#") }}" else "CSS: ${run.selector}", style = MaterialTheme.typography.labelMedium)
+                            run.structuredResultsJson?.let { raw ->
+                                runCatching { JSONObject(raw) }.getOrNull()?.let { obj ->
+                                    for (key in obj.keys()) {
+                                        val array = obj.optJSONArray(key) ?: JSONArray()
+                                        Text("$key: " + (0 until array.length()).joinToString(", ") { array.optString(it) }, style = MaterialTheme.typography.bodySmall)
+                                    }
+                                }
+                            }
                             Text(stringResource(R.string.history_status, run.httpStatus, values.size),
                                 style = MaterialTheme.typography.labelSmall)
                             Text(DateFormat.getDateTimeInstance().format(Date(run.createdAt)),
