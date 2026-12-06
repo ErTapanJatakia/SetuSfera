@@ -3,6 +3,7 @@ package com.setusfera.app.crawl
 import android.content.Context
 import androidx.work.CoroutineWorker
 import androidx.work.WorkerParameters
+import com.setusfera.app.data.CrawlJobDao
 import com.setusfera.app.data.CrawlJobStatus
 import com.setusfera.app.data.CrawlQueueEntity
 import com.setusfera.app.data.CrawlQueueStatus
@@ -50,7 +51,7 @@ class CrawlWorker(
         val fetcher = HttpPageFetcher()
         // Seed sitemaps once per crawl, not once per WorkManager batch/retry.
         // If interrupted before any sitemap URLs are queued, a later run may retry.
-        if (job.maxDepth > 0 && job.pagesVisited == 0 && dao.queueCount(jobId) <= 1) {
+        if (job.maxDepth > 0 && job.maxPages > 1 && job.pagesVisited == 0 && dao.queueCount(jobId) <= 1) {
             seedFromSitemaps(
                 jobId, job.startUrl, job.allowedHost, job.maxPages,
                 job.requestDelayMs, robotsPolicy, fetcher, dao
@@ -97,6 +98,10 @@ class CrawlWorker(
 
             try {
                 val page = fetcher.fetch(item.url, allowedHost = job.allowedHost)
+                if (isStopped || dao.getJob(jobId)?.status != CrawlJobStatus.RUNNING) {
+                    releasePending(dao, item.id)
+                    return Result.success()
+                }
                 val document = Jsoup.parse(page.html, page.finalUrl)
                 val title = HtmlExtractor.pageTitle(page.html)
                 val links = document.select("a[href]").map { it.attr("abs:href") }
@@ -127,13 +132,24 @@ class CrawlWorker(
                             feedUri.rawPath.ifBlank { "/" } + (feedUri.rawQuery?.let { "?$it" } ?: "")
                         }.getOrDefault("/")
                         if (!robotsPolicy.allows(feedPath)) continue
+                        if (isStopped || dao.getJob(jobId)?.status != CrawlJobStatus.RUNNING) {
+                            releasePending(dao, item.id)
+                            return Result.success()
+                        }
                         feedFetches++
                         delay(job.requestDelayMs.coerceIn(500L, 30_000L))
-                        if (isStopped) break
+                        if (isStopped || dao.getJob(jobId)?.status != CrawlJobStatus.RUNNING) {
+                            releasePending(dao, item.id)
+                            return Result.success()
+                        }
                         val feedEntries = runCatching {
                             fetcher.fetch(feedUrl, allowedHost = job.allowedHost, allowXml = true)
                                 .let { FeedParser.parse(it.html, feedUrl, job.allowedHost, maxEntries = job.maxPages) }
                         }.getOrDefault(emptyList())
+                        if (isStopped || dao.getJob(jobId)?.status != CrawlJobStatus.RUNNING) {
+                            releasePending(dao, item.id)
+                            return Result.success()
+                        }
                         remaining = (job.maxPages - dao.queueCount(jobId)).coerceAtLeast(0)
                         if (remaining == 0) break
                         val feedCandidates = CrawlPlanner.plan(
@@ -145,6 +161,10 @@ class CrawlWorker(
                             dao.enqueue(CrawlQueueEntity(jobId = jobId, url = candidate.url, depth = candidate.depth))
                         }
                     }
+                }
+                if (isStopped || dao.getJob(jobId)?.status != CrawlJobStatus.RUNNING) {
+                    releasePending(dao, item.id)
+                    return Result.success()
                 }
                 dao.finishQueueItemAndRecordVisit(
                     id = item.id, jobId = jobId, status = CrawlQueueStatus.DONE,
@@ -212,7 +232,8 @@ class CrawlWorker(
             val currentJob = dao.getJob(jobId) ?: return
             if (currentJob.status != CrawlJobStatus.RUNNING || isStopped) return
             delay(requestDelayMs.coerceIn(500L, 30_000L))
-            if (isStopped) return
+            val readyJob = dao.getJob(jobId) ?: return
+            if (isStopped || readyJob.status != CrawlJobStatus.RUNNING) return
             val document = runCatching {
                 val response = fetcher.fetch(sitemapUrl, allowedHost = allowedHost, allowXml = true)
                 SitemapParser.parse(response.html, startUrl, allowedHost, maxEntries = maxPages)
@@ -235,6 +256,15 @@ class CrawlWorker(
                 }
             }
         }
+    }
+
+    private suspend fun releasePending(dao: CrawlJobDao, itemId: Long) {
+        dao.finishQueueItem(
+            id = itemId, status = CrawlQueueStatus.PENDING, httpStatus = null,
+            pageTitle = null, linksDiscovered = 0,
+            errorMessage = "Paused or stopped before page completion.",
+            extractedLinksJson = "[]", completedAt = null
+        )
     }
 
     companion object {
