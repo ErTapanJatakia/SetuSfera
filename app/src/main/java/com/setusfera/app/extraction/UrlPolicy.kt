@@ -23,7 +23,7 @@ object UrlPolicy {
             }
             require(uri.rawUserInfo == null) { "URLs containing embedded credentials are not allowed." }
             val host = uri.host ?: throw IllegalArgumentException("The URL must contain a valid host.")
-            val asciiHost = IDN.toASCII(host).lowercase(Locale.ROOT)
+            val asciiHost = if (host.startsWith("[") && host.endsWith("]")) host.lowercase(Locale.ROOT) else IDN.toASCII(host).lowercase(Locale.ROOT)
             require(asciiHost.isNotBlank()) { "The URL must contain a valid host." }
             require(!isLocalHostname(asciiHost)) { "Local and private network hosts are blocked." }
             val port = uri.port
