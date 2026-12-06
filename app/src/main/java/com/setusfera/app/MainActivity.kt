@@ -36,6 +36,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.setusfera.app.extraction.HtmlExtractor
@@ -150,6 +151,7 @@ private fun ExtractionScreen(modifier: Modifier = Modifier) {
     var message by remember { mutableStateOf<String?>(null) }
     var loading by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
+    val context = LocalContext.current
 
     Column(modifier.verticalScroll(rememberScrollState()).padding(20.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)) {
@@ -180,7 +182,7 @@ private fun ExtractionScreen(modifier: Modifier = Modifier) {
                     message = if (values.isEmpty()) stringResource(R.string.extract_no_matches)
                     else stringResource(R.string.extract_success, values.size, page.statusCode)
                 } catch (error: Exception) {
-                    message = error.message ?: "The page could not be fetched or parsed."
+                    message = error.message ?: context.getString(R.string.extract_failed)
                 } finally { loading = false }
             }
         }, enabled = !loading && url.isNotBlank() && selector.isNotBlank(), modifier = Modifier.fillMaxWidth()) {
