@@ -34,4 +34,12 @@
     <string name="profile_list_title">Saved selector profiles</string>
     <string name="history_empty">No extraction history yet. Successful extractions will appear here.</string>
     <string name="history_status">HTTP %1$d · %2$d result(s)</string>
+    <string name="extract_mode_label">Extraction mode</string>
+    <string name="extract_mode_text">Text</string>
+    <string name="extract_mode_attribute">Attribute</string>
+    <string name="extract_attribute_label">HTML attribute name</string>
+    <string name="extract_regex_label">Regex transform (optional)</string>
+    <string name="extract_regex_help">Example: \\s+ to normalize whitespace</string>
+    <string name="extract_replacement_label">Regex replacement</string>
+    <string name="export_title">Export latest results</string>
 </resources>

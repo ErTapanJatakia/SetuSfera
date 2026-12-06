@@ -34,4 +34,12 @@
     <string name="profile_list_title">Сохранённые профили селекторов</string>
     <string name="history_empty">История извлечений пуста. Успешные результаты появятся здесь.</string>
     <string name="history_status">HTTP %1$d · результатов: %2$d</string>
+    <string name="extract_mode_label">Режим извлечения</string>
+    <string name="extract_mode_text">Текст</string>
+    <string name="extract_mode_attribute">Атрибут</string>
+    <string name="extract_attribute_label">Имя HTML-атрибута</string>
+    <string name="extract_regex_label">Преобразование Regex (необязательно)</string>
+    <string name="extract_regex_help">Пример: \\s+ для нормализации пробелов</string>
+    <string name="extract_replacement_label">Замена Regex</string>
+    <string name="export_title">Экспорт последних результатов</string>
 </resources>

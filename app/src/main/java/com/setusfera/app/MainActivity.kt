@@ -3,6 +3,8 @@ package com.setusfera.app
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -160,6 +162,10 @@ private fun ExtractionScreen(modifier: Modifier = Modifier, database: SetuSferaD
     var url by rememberSaveable { mutableStateOf("") }
     var selector by rememberSaveable { mutableStateOf("title") }
     var profileName by rememberSaveable { mutableStateOf("") }
+    var extractionMode by rememberSaveable { mutableStateOf("text") }
+    var attributeName by rememberSaveable { mutableStateOf("href") }
+    var regexPattern by rememberSaveable { mutableStateOf("") }
+    var regexReplacement by rememberSaveable { mutableStateOf("") }
     var extracted by remember { mutableStateOf<List<String>>(emptyList()) }
     var pageTitle by remember { mutableStateOf("") }
     var message by remember { mutableStateOf<String?>(null) }
@@ -167,6 +173,18 @@ private fun ExtractionScreen(modifier: Modifier = Modifier, database: SetuSferaD
     val profiles by database.selectorProfileDao().observeAll().collectAsState(initial = emptyList())
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
+    val exportJson = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
+        if (uri != null) scope.launch { runCatching { context.contentResolver.openOutputStream(uri)?.bufferedWriter()?.use { it.write(com.setusfera.app.extraction.ExportFormatter.json(extracted)) } }.onFailure { message = it.message } }
+    }
+    val exportJsonl = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/x-ndjson")) { uri ->
+        if (uri != null) scope.launch { runCatching { context.contentResolver.openOutputStream(uri)?.bufferedWriter()?.use { it.write(com.setusfera.app.extraction.ExportFormatter.jsonl(extracted)) } }.onFailure { message = it.message } }
+    }
+    val exportCsv = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("text/csv")) { uri ->
+        if (uri != null) scope.launch { runCatching { context.contentResolver.openOutputStream(uri)?.bufferedWriter()?.use { it.write(com.setusfera.app.extraction.ExportFormatter.csv(extracted)) } }.onFailure { message = it.message } }
+    }
+    val exportXml = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/xml")) { uri ->
+        if (uri != null) scope.launch { runCatching { context.contentResolver.openOutputStream(uri)?.bufferedWriter()?.use { it.write(com.setusfera.app.extraction.ExportFormatter.xml(extracted)) } }.onFailure { message = it.message } }
+    }
 
     Column(modifier.verticalScroll(rememberScrollState()).padding(20.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)) {
@@ -178,6 +196,27 @@ private fun ExtractionScreen(modifier: Modifier = Modifier, database: SetuSferaD
         OutlinedTextField(value = selector, onValueChange = { selector = it },
             modifier = Modifier.fillMaxWidth(), label = { Text(stringResource(R.string.extract_selector_label)) },
             supportingText = { Text(stringResource(R.string.extract_selector_help)) }, singleLine = true)
+        Text(stringResource(R.string.extract_mode_label), style = MaterialTheme.typography.labelLarge)
+        androidx.compose.material3.SingleChoiceSegmentedButtonRow {
+            listOf("text", "attribute").forEachIndexed { index, mode ->
+                androidx.compose.material3.SegmentedButton(
+                    selected = extractionMode == mode,
+                    onClick = { extractionMode = mode },
+                    shape = androidx.compose.material3.SegmentedButtonDefaults.itemShape(index, 2)
+                ) { Text(if (mode == "text") stringResource(R.string.extract_mode_text) else stringResource(R.string.extract_mode_attribute)) }
+            }
+        }
+        if (extractionMode == "attribute") {
+            OutlinedTextField(value = attributeName, onValueChange = { attributeName = it },
+                modifier = Modifier.fillMaxWidth(), label = { Text(stringResource(R.string.extract_attribute_label)) }, singleLine = true)
+        }
+        OutlinedTextField(value = regexPattern, onValueChange = { regexPattern = it },
+            modifier = Modifier.fillMaxWidth(), label = { Text(stringResource(R.string.extract_regex_label)) },
+            supportingText = { Text(stringResource(R.string.extract_regex_help)) }, singleLine = true)
+        if (regexPattern.isNotEmpty()) {
+            OutlinedTextField(value = regexReplacement, onValueChange = { regexReplacement = it },
+                modifier = Modifier.fillMaxWidth(), label = { Text(stringResource(R.string.extract_replacement_label)) }, singleLine = true)
+        }
         Button(onClick = {
             val validated = UrlPolicy.normalizeAndValidate(url)
             if (validated.isFailure) {
@@ -191,7 +230,7 @@ private fun ExtractionScreen(modifier: Modifier = Modifier, database: SetuSferaD
             scope.launch {
                 try {
                     val page = withContext(Dispatchers.IO) { HttpPageFetcher().fetch(validated.getOrThrow()) }
-                    val values = withContext(Dispatchers.Default) { HtmlExtractor.extractText(page.html, selector) }
+                    val values = withContext(Dispatchers.Default) { HtmlExtractor.extractValues(page.html, selector, extractionMode, attributeName, regexPattern, regexReplacement) }
                     val title = withContext(Dispatchers.Default) { HtmlExtractor.pageTitle(page.html) }
                     withContext(Dispatchers.IO) {
                         database.extractionRunDao().insert(
@@ -239,6 +278,15 @@ private fun ExtractionScreen(modifier: Modifier = Modifier, database: SetuSferaD
             }
         }
         message?.let { Text(it, style = MaterialTheme.typography.bodyMedium) }
+        if (extracted.isNotEmpty()) {
+            Text(stringResource(R.string.export_title), style = MaterialTheme.typography.titleMedium)
+            androidx.compose.foundation.layout.Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                TextButton(onClick = { exportJson.launch("setusfera-export.json") }) { Text("JSON") }
+                TextButton(onClick = { exportJsonl.launch("setusfera-export.jsonl") }) { Text("JSONL") }
+                TextButton(onClick = { exportCsv.launch("setusfera-export.csv") }) { Text("CSV") }
+                TextButton(onClick = { exportXml.launch("setusfera-export.xml") }) { Text("XML") }
+            }
+        }
         if (pageTitle.isNotBlank()) Text(pageTitle, style = MaterialTheme.typography.titleLarge)
         extracted.forEachIndexed { index, value ->
             Card(Modifier.fillMaxWidth()) { Text("${index + 1}. $value", Modifier.padding(14.dp)) }
