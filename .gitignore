@@ -16,3 +16,7 @@ local.properties
 *.pem
 keystore.properties
 secrets.properties
+*.cer
+*.crt
+*.der
+*.key
