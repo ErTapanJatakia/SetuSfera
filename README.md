@@ -1,46 +1,66 @@
 # SetuSfera
 
-> A new project, taking shape.
+**Intelligent web extraction for Android.**
 
-Welcome to **SetuSfera** — the starting point for the project's documentation, development, and collaboration.
+SetuSfera is being rebuilt as a native Android application for phones and tablets, with English (India) and Russian interfaces. The product is designed around local-first data handling, user-controlled page extraction, bounded crawling, and portable exports.
 
-## Overview
+## Current engineering status
 
-This repository is the home for SetuSfera. The project's purpose, target users, core capabilities, and technical approach will be documented here as they are finalized.
+The repository has entered the native Android foundation phase. The current branch contains an initial Kotlin/Jetpack Compose application shell and a minimal Android build pipeline.
 
-## Project Status
+The foundation build is not yet a functional scraping release. Live HTTP fetching, JavaScript page rendering, selector-based extraction, crawl orchestration, local job persistence and exports are being implemented in subsequent phases.
 
-- [x] Repository created
-- [x] Starter README prepared
-- [ ] Project scope and objectives documented
-- [ ] Technology stack selected
-- [ ] Initial implementation added
-- [ ] Testing and release process established
+## Planned capabilities
 
-## Getting Started
+- Static HTML fetching and JavaScript-rendered page inspection.
+- CSS/XPath/text/attribute/regex-based extraction.
+- Reusable extraction profiles and structured field mapping.
+- Domain-scoped crawls with depth/page limits, robots.txt policy, per-host throttling and cancellation.
+- Durable pause/resume and recovery after process death.
+- Local records, deduplication, statistics and JSON/JSONL/CSV/XML export.
+- English (India) and Russian localization.
+- Responsive phone and tablet layouts.
+- No mandatory hosted backend or paid API.
 
-There is no application or build process documented yet. Once implementation is added, document prerequisites, setup, build, run, and test instructions here.
+The initial release will not promise CAPTCHA solving, anti-bot bypass, stealth/fingerprint spoofing, or proxy rotation for evasion.
 
-## Roadmap
+## Repository structure
 
-1. Define the problem SetuSfera will solve.
-2. Establish product scope and requirements.
-3. Select a maintainable technology stack.
-4. Implement the first working version.
-5. Add automated checks, documentation, and release guidance.
+- `app/` — native Android application.
+- `gradle/` — centralized dependency versions.
+- `.github/workflows/` — minimal Android build verification.
+- Existing documentation directories — preserved historical feature/reference material during migration. They are not app source and will not be bundled into the APK.
 
-## Contributing
+## Build requirements
 
-Contribution guidelines will be added when the development workflow is established. Keep changes focused and never commit credentials, secrets, or personal data.
+- JDK 17
+- Gradle 9.6.0
+- Android SDK Platform 37
+- Android Build Tools 36.0.0
 
-## Security
+Build a debug APK:
 
-A dedicated vulnerability reporting process will be documented when project requirements are established.
+```bash
+gradle --no-daemon :app:assembleDebug
+```
+
+Run unit tests:
+
+```bash
+gradle --no-daemon :app:testDebugUnitTest
+```
+
+The GitHub Actions workflow performs the same foundation build and publishes a short-retention debug APK artifact.
+
+## Engineering records
+
+- [Android migration plan](ANDROID_MIGRATION_PLAN.md)
+- [File preservation register](ANDROID_FILE_PRESERVATION_REGISTER.md)
+- [Architecture decisions](ANDROID_ARCHITECTURE_DECISIONS.md)
+- [Dependency register](ANDROID_DEPENDENCY_REGISTER.md)
+- [Provenance and license review](PROVENANCE_AND_LICENSE_REVIEW.md)
+- [Third-party notices](THIRD_PARTY_NOTICES.md)
 
 ## License
 
-No license has been selected yet. Unless and until a license is added, all rights remain with the repository owner and reuse is not granted by this README.
-
----
-
-*Starter documentation — replace planning notes with verified project-specific information as SetuSfera develops.*
+Original SetuSfera-authored application code, UI, documentation and assets are **All Rights Reserved**. This does not relicense third-party material or remove third-party license obligations. See [LICENSE](LICENSE) and [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).

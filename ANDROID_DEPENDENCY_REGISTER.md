@@ -7,13 +7,13 @@
 
 | Component | Candidate version | License / terms | Intended use | Compatibility / caveats | Decision |
 |---|---|---|---|---|---|
-| Android Gradle Plugin | 9.5.3 stable | Google Android build tooling terms | Android build | Must verify Gradle wrapper, JDK and Kotlin compatibility before pinning | Candidate |
-| Jetpack Compose BOM | 2026.11.01 stable | AndroidX library terms | Compose UI dependency alignment | BOM pins compatible Compose versions; avoid alpha/beta BOM | Candidate |
-| Compose UI/Foundation/Runtime | Stable 1.13.1 line | AndroidX library terms | Native adaptive UI | Use versions resolved by stable BOM, not independent pins | Candidate |
-| Material 3 | Stable 1.5.0 line | AndroidX library terms | UI components and theming | Resolve through Compose BOM where supported | Candidate |
-| Room | 2.8.5 stable | AndroidX library terms | Local structured storage | KSP compiler integration; verify Kotlin/AGP compatibility | Candidate |
-| WorkManager | 2.12.0 stable | AndroidX library terms | Durable background work | Minimum SDK is API 24 in this release line | Candidate |
-| jsoup | 1.24.1 | MIT | HTML5 parsing and CSS/XPath selection | Self-contained; Android needs core-library desugaring for NIO | Candidate |
+| Android Gradle Plugin | 9.5.3 stable | Google Android build tooling terms | Android build | Requires Gradle 9.6.0 and JDK 17; verified against official AGP guidance | Pinned in foundation scaffold |
+| Jetpack Compose BOM | 2026.11.01 stable | AndroidX library terms | Compose UI dependency alignment | BOM pins compatible Compose versions; stable channel only | Pinned in foundation scaffold |
+| Compose UI/Foundation/Runtime | Stable 1.13.1 line | AndroidX library terms | Native adaptive UI | Resolved by stable BOM, not independently pinned | Pinned via BOM |
+| Material 3 | Stable 1.5.0 line | AndroidX library terms | UI components and theming | Resolved by stable BOM | Pinned via BOM |
+| Room | 2.8.5 stable | AndroidX library terms | Local structured storage | KSP 2.3.4 selected; build verification pending | Pinned in foundation scaffold |
+| WorkManager | 2.12.0 stable | AndroidX library terms | Durable background work | Minimum SDK API 24; provisional app minSdk is 24 | Pinned in foundation scaffold |
+| jsoup | 1.24.1 | MIT | HTML5 parsing and CSS/XPath selection | Self-contained; core-library desugaring 2.0.3 enabled | Pinned in foundation scaffold |
 
 Official version/license references:
 - Android Gradle Plugin: https://developer.android.com/reference/tools/gradle-api
@@ -24,7 +24,7 @@ Official version/license references:
 - jsoup downloads/Android support: https://jsoup.org/download
 - jsoup license: https://jsoup.org/license
 
-## 2. Deliberately not added yet
+| Activity Compose | 1.13.0 stable | AndroidX library terms | Compose host Activity | Stable release verified | Pinned in foundation scaffold |\n| KSP | 2.3.4 | Google tooling terms | Room code generation | KSP 2.3.x supports KGP 2.2.10+ and Gradle 9.x | Pinned in foundation scaffold |\n| Core library desugaring | 2.0.3 | Android tooling terms | jsoup NIO API compatibility | Enabled in app compileOptions | Pinned in foundation scaffold |\n\n## 2. Deliberately not added yet
 
 | Candidate | Reason held back |
 |---|---|
@@ -36,7 +36,7 @@ Official version/license references:
 | Proxy/stealth/fingerprint/CAPTCHA packages | Excluded from the initial product scope and not required for legitimate, bounded extraction. |
 | Analytics, crash reporting, ads, paid APIs | Not required; avoid telemetry and recurring services by default. |
 
-## 3. Native platform APIs preferred over third-party dependencies
+## 3. Build toolchain lock (foundation baseline)\n\n- AGP 9.5.3\n- Gradle 9.6.0 (minimum required by AGP 9.5)\n- JDK 17\n- AGP built-in Kotlin / KGP 2.2.10\n- Kotlin Compose compiler plugin 2.2.10\n- KSP 2.3.4\n- compileSdk 37 / targetSdk 37 / minSdk 24\n- Application ID `com.setusfera.app` is provisional and must be confirmed before production signing.\n\nReferences: https://developer.android.com/build/releases/about-agp and https://developer.android.com/build/migrate-to-built-in-kotlin\n\n## 4. Native platform APIs preferred over third-party dependencies
 
 - Android WebView for JavaScript page rendering.
 - Android Storage Access Framework for user-selected export destinations.
@@ -44,7 +44,7 @@ Official version/license references:
 - Platform TLS and certificate validation; no trust-all certificates or custom CA bypass.
 - Kotlin coroutines/flows and Android lifecycle components where required by the selected AndroidX stack.
 
-## 4. License handling
+## 5. License handling
 
 - SetuSfera's original code, UI and documentation may be marked All Rights Reserved.
 - Third-party libraries keep their original licenses.
@@ -52,7 +52,7 @@ Official version/license references:
 - Generate a dependency/SBOM report from the actual resolved Gradle graph before release.
 - No dependency is considered approved for shipping until its exact artifact version, transitive dependencies, license and release status are recorded.
 
-## 5. Version-lock gate
+## 6. Version-lock gate
 
 Before creating a reproducible Gradle wrapper/build:
 1. Verify AGP 9.5.3's required Gradle version and JDK.

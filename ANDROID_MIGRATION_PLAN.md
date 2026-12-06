@@ -183,3 +183,47 @@ A candidate register is recorded in `ANDROID_DEPENDENCY_REGISTER.md`. Current st
 5. Add a clean-room HTTP/parser slice with tests before starting crawler orchestration.
 
 **User action required:** none for this batch. A final application ID/package namespace and signing credentials will be needed before release signing; a provisional namespace can be used during development and changed before the first signed production release.
+
+
+## 11. Native Android foundation batch — 2026-12-06
+
+### Implemented in the repository
+
+- Added the initial Kotlin/Jetpack Compose Android application module under `app/`.
+- Added English and Russian resource strings.
+- Added a responsive, adaptive-width home workspace and five navigation destinations.
+- Added an Android manifest with Internet permission, cleartext traffic disabled, and backup disabled by default.
+- Added a provisional launcher vector asset.
+- Added Gradle Kotlin DSL settings and a centralized version catalog.
+- Added a minimal Android build workflow with a single debug build/test job.
+- Updated the root README for the Android product.
+- Added an All Rights Reserved notice for original SetuSfera material and a separate third-party notice for identified BSD-licensed reference material.
+
+### Verified design/build decisions
+
+- AGP 9.5.3; Gradle 9.6.0; JDK 17.
+- AGP built-in Kotlin (KGP 2.2.10) with Compose compiler plugin 2.2.10.
+- KSP 2.3.4; Compose BOM 2026.11.01; Activity Compose 1.13.0.
+- Room 2.8.5; WorkManager 2.12.0; jsoup 1.24.1; core-library desugaring 2.0.3.
+- compileSdk/targetSdk 37; minSdk 24 (WorkManager 2.12.0 requirement).
+- Application ID `com.setusfera.app` is a development placeholder only and must be confirmed before production signing.
+
+### Updated phase status
+
+- Phase 0 — recovery and baseline protection: complete.
+- Phase 1 — repository/content/provenance audit: in progress; provenance finding recorded; complete file-by-file content and asset audit remains.
+- Phase 2 — feature/Android feasibility: substantially mapped; feature-specific validation continues.
+- Phase 3 — architecture/dependency validation: decisions and stable toolchain candidates recorded; build compatibility validation pending.
+- Phase 4 — native Android foundation: initial scaffold implemented; build verification pending.
+- Phase 5 — scraping and extraction engine: pending.
+- Phase 6 — crawler, persistence and export: pending.
+- Phase 7 — hardening and RuStore release: pending.
+
+### Immediate next batch
+
+1. Run and repair the first clean Android build.
+2. Add unit tests for URL policy, HTTP response normalization and selector extraction.
+3. Implement the first functional static-page extraction flow.
+4. Add durable Room entities and WorkManager crawl-job foundations after the initial build is green.
+
+**User action required:** none now. The package ID is provisional; final package name and signing credentials are required only before production signing.

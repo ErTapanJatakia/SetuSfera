@@ -1,0 +1,22 @@
+<resources>
+    <string name="app_name">SetuSfera</string>
+    <string name="app_tagline">Интеллектуальное извлечение веб-данных для Android</string>
+    <string name="nav_home">Главная</string>
+    <string name="nav_extract">Извлечение</string>
+    <string name="nav_crawl">Обход</string>
+    <string name="nav_data">Данные</string>
+    <string name="nav_settings">Настройки</string>
+    <string name="home_title">Рабочее пространство</string>
+    <string name="home_description">Собирайте, структурируйте и экспортируйте веб-данные с прозрачным управлением и локальным хранением.</string>
+    <string name="extract_title">Извлечение со страницы</string>
+    <string name="extract_description">Загружайте страницу, изучайте её структуру и создавайте повторно используемые правила выбора полей.</string>
+    <string name="crawl_title">Задания обхода</string>
+    <string name="crawl_description">Запускайте ограниченный обход выбранных доменов с лимитами запросов, отслеживанием и восстановлением состояния.</string>
+    <string name="data_title">Собранные данные</string>
+    <string name="data_description">Просматривайте записи, удаляйте дубликаты и экспортируйте JSON, JSONL, CSV или XML.</string>
+    <string name="settings_title">Настройки и конфиденциальность</string>
+    <string name="settings_description">Управляйте языком, хранилищем, данными сеансов, сетевыми ограничениями и сроками хранения.</string>
+    <string name="foundation_status_title">Базовая сборка</string>
+    <string name="foundation_status_body">Формируется нативная оболочка Android. Загрузка страниц, извлечение данных и обход сайтов пока недоступны в этой базовой сборке.</string>
+    <string name="module_implementation_notice">Этот раздел входит в план приложения. Его движок и рабочие процессы будут реализованы на следующих этапах разработки.</string>
+</resources>

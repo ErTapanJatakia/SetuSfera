@@ -1,0 +1,22 @@
+<resources>
+    <string name="app_name">SetuSfera</string>
+    <string name="app_tagline">Intelligent web extraction for Android</string>
+    <string name="nav_home">Home</string>
+    <string name="nav_extract">Extract</string>
+    <string name="nav_crawl">Crawl</string>
+    <string name="nav_data">Data</string>
+    <string name="nav_settings">Settings</string>
+    <string name="home_title">Your extraction workspace</string>
+    <string name="home_description">Collect, structure and export web data with transparent controls and local-first storage.</string>
+    <string name="extract_title">Page extraction</string>
+    <string name="extract_description">Fetch a page, inspect its structure and build reusable field selectors.</string>
+    <string name="crawl_title">Crawl jobs</string>
+    <string name="crawl_description">Run bounded, domain-scoped crawls with rate limits, progress and resumable job state.</string>
+    <string name="data_title">Collected data</string>
+    <string name="data_description">Review records, remove duplicates and export JSON, JSONL, CSV or XML.</string>
+    <string name="settings_title">Settings and privacy</string>
+    <string name="settings_description">Manage language, storage, session data, network safeguards and retention.</string>
+    <string name="foundation_status_title">Foundation build</string>
+    <string name="foundation_status_body">The native Android shell is being assembled. Live fetching, extraction and crawling are not available in this foundation build yet.</string>
+    <string name="module_implementation_notice">This module is part of the planned application structure. Its engine and workflows will be implemented in the next engineering phases.</string>
+</resources>

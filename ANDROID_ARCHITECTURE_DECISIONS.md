@@ -104,7 +104,7 @@ See `PROVENANCE_AND_LICENSE_REVIEW.md`.
 - WorkManager stable: 2.12.0.
 - Compose UI/Foundation/Runtime stable line: 1.13.1; Material 3 stable line: 1.5.0.
 
-Exact Gradle wrapper, JDK, Kotlin, compileSdk and targetSdk remain to be pinned after compatibility verification. The app will target the latest RuStore-compatible Android target SDK at release time.
+Pinned for the initial foundation build: Gradle 9.6.0, JDK 17, AGP built-in Kotlin/KGP 2.2.10, Compose compiler plugin 2.2.10, KSP 2.3.4, compileSdk 37, targetSdk 37 and minSdk 24. AGP 9.5 requires Gradle 9.6.0 and JDK 17. Recheck RuStore compatibility at submission time. Application ID `com.setusfera.app` is a provisional development namespace only.
 
 References:
 - https://developer.android.com/reference/tools/gradle-api
@@ -112,6 +112,10 @@ References:
 - https://developer.android.com/jetpack/androidx/releases/room
 - https://developer.android.com/jetpack/androidx/releases/work
 - https://developer.android.com/jetpack/androidx/versions/stable-channel
+
+## Initial project scaffold
+
+The first scaffold is implemented as a single `:app` module with packages kept simple until domain boundaries and test needs justify splitting into `core/*` Gradle modules. The build uses AGP 9.5.3, Gradle 9.6.0, JDK 17, built-in Kotlin/KGP 2.2.10, Compose compiler plugin 2.2.10 and KSP 2.3.4. The application ID is currently a provisional placeholder.
 
 ## Planned module layout
 
