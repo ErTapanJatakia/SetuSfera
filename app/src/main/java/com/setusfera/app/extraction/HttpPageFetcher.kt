@@ -69,7 +69,10 @@ class HttpPageFetcher(
                     contentType.contains("text/html", true) ||
                     contentType.contains("application/xhtml+xml", true)
                 val isXml = allowXml && contentType != null &&
-                    (contentType.contains("application/xml", true) || contentType.contains("text/xml", true))
+                    (contentType.contains("application/xml", true) || contentType.contains("text/xml", true) ||
+                        contentType.contains("application/rss+xml", true) ||
+                        contentType.contains("application/atom+xml", true) ||
+                        contentType.contains("+xml", true))
                 require(isHtml || isXml) {
                     if (allowXml) "The response is not an HTML or XML document."
                     else "The response is not an HTML page."

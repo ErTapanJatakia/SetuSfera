@@ -48,10 +48,13 @@ class CrawlWorker(
         }
 
         val fetcher = HttpPageFetcher()
-        seedFromSitemaps(jobId, job.startUrl, job.allowedHost, job.maxPages, robotsPolicy, fetcher, dao)
+        if (job.maxDepth > 0) {
+            seedFromSitemaps(jobId, job.startUrl, job.allowedHost, job.maxPages, robotsPolicy, fetcher, dao)
+        }
 
         val batchLimit = 8
         var processed = 0
+        var feedFetches = 0
 
         while (processed < batchLimit && !isStopped) {
             job = dao.getJob(jobId) ?: return Result.failure()
@@ -93,14 +96,48 @@ class CrawlWorker(
                 val title = HtmlExtractor.pageTitle(page.html)
                 val links = document.select("a[href]").map { it.attr("abs:href") }
                     .filter { it.isNotBlank() }
-                val existing = dao.allQueuedUrls(jobId).toSet()
-                val remaining = (job.maxPages - dao.queueCount(jobId)).coerceAtLeast(0)
+                val existing = dao.allQueuedUrls(jobId).toMutableSet()
+                var remaining = (job.maxPages - dao.queueCount(jobId)).coerceAtLeast(0)
                 val candidates = if (remaining == 0) emptyList() else CrawlPlanner.plan(
                     baseUrl = page.finalUrl, discoveredLinks = links, currentDepth = item.depth,
                     maxDepth = job.maxDepth, maxPages = remaining, alreadyQueued = existing
                 ).take(remaining)
                 candidates.forEach { candidate ->
-                    dao.enqueue(CrawlQueueEntity(jobId = jobId, url = candidate.url, depth = candidate.depth))
+                    if (dao.enqueue(CrawlQueueEntity(jobId = jobId, url = candidate.url, depth = candidate.depth)) != -1L) {
+                        existing += candidate.url
+                    }
+                }
+
+                // Feed discovery is opportunistic and tightly bounded per worker batch.
+                // It never follows off-host feed links or bypasses robots.txt.
+                if (job.maxDepth > item.depth && feedFetches < MAX_FEED_DOCUMENTS) {
+                    val feedUrls = FeedParser.discoverFeedUrls(
+                        page.html, page.finalUrl, job.allowedHost,
+                        maxFeeds = (MAX_FEED_DOCUMENTS - feedFetches).coerceAtLeast(1)
+                    )
+                    for (feedUrl in feedUrls) {
+                        if (feedFetches >= MAX_FEED_DOCUMENTS) break
+                        val feedPath = runCatching {
+                            val feedUri = URI(feedUrl)
+                            feedUri.rawPath.ifBlank { "/" } + (feedUri.rawQuery?.let { "?$it" } ?: "")
+                        }.getOrDefault("/")
+                        if (!robotsPolicy.allows(feedPath)) continue
+                        feedFetches++
+                        val feedEntries = runCatching {
+                            fetcher.fetch(feedUrl, allowedHost = job.allowedHost, allowXml = true)
+                                .let { FeedParser.parse(it.html, feedUrl, job.allowedHost, maxEntries = job.maxPages) }
+                        }.getOrDefault(emptyList())
+                        remaining = (job.maxPages - dao.queueCount(jobId)).coerceAtLeast(0)
+                        if (remaining == 0) break
+                        val feedCandidates = CrawlPlanner.plan(
+                            baseUrl = feedUrl, discoveredLinks = feedEntries,
+                            currentDepth = item.depth, maxDepth = job.maxDepth,
+                            maxPages = remaining, alreadyQueued = dao.allQueuedUrls(jobId).toSet()
+                        ).take(remaining)
+                        feedCandidates.forEach { candidate ->
+                            dao.enqueue(CrawlQueueEntity(jobId = jobId, url = candidate.url, depth = candidate.depth))
+                        }
+                    }
                 }
                 dao.finishQueueItemAndRecordVisit(
                     id = item.id, jobId = jobId, status = CrawlQueueStatus.DONE,
@@ -193,5 +230,6 @@ class CrawlWorker(
     companion object {
         const val KEY_JOB_ID = "crawl_job_id"
         private const val MAX_SITEMAP_DOCUMENTS = 3
+        private const val MAX_FEED_DOCUMENTS = 3
     }
 }
