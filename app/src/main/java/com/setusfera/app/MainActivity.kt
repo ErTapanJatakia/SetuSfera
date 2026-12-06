@@ -238,7 +238,8 @@ private fun ExtractionScreen(modifier: Modifier = Modifier, database: SetuSferaD
             OutlinedTextField(value = regexReplacement, onValueChange = { regexReplacement = it },
                 modifier = Modifier.fillMaxWidth(), label = { Text(stringResource(R.string.extract_replacement_label)) }, singleLine = true)
         }
-        Button(onClick = {
+        val extractionInputValid = if (structuredMode) structuredDefinitions.isNotBlank() else selector.isNotBlank()
+    Button(onClick = {
             val validated = UrlPolicy.normalizeAndValidate(url)
             if (validated.isFailure) {
                 message = validated.exceptionOrNull()?.message ?: "Invalid URL."
@@ -285,7 +286,7 @@ private fun ExtractionScreen(modifier: Modifier = Modifier, database: SetuSferaD
                     message = error.message ?: context.getString(R.string.extract_failed)
                 } finally { loading = false }
             }
-        }, enabled = !loading && url.isNotBlank() && selector.isNotBlank(), modifier = Modifier.fillMaxWidth()) {
+        }, enabled = !loading && url.isNotBlank() && extractionInputValid, modifier = Modifier.fillMaxWidth()) {
             if (loading) CircularProgressIndicator() else Text(stringResource(R.string.extract_run_button))
         }
 
@@ -301,7 +302,7 @@ private fun ExtractionScreen(modifier: Modifier = Modifier, database: SetuSferaD
                 profileName = ""
                 message = context.getString(R.string.profile_saved)
             }
-        }, enabled = profileName.isNotBlank() && selector.isNotBlank(), modifier = Modifier.fillMaxWidth()) {
+        }, enabled = profileName.isNotBlank() && (if (structuredMode) structuredDefinitions.isNotBlank() else selector.isNotBlank()), modifier = Modifier.fillMaxWidth()) {
             Text(stringResource(R.string.profile_save))
         }
         if (profiles.isNotEmpty()) {

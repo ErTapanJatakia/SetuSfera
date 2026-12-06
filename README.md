@@ -13,9 +13,9 @@ SetuSfera is an independently developed native Android application for phones an
 
 ## Current engineering status
 
-The native Android shell, single-page HTML fetching, CSS text and attribute extraction, optional regex transformations, Room-backed extraction history, reusable CSS selector profiles, and JSON/JSONL/CSV/XML exports are implemented on the development branch. The history formatter and unit-test suite passed GitHub Actions run [47619552229](https://github.com/ErTapanJatakia/SetuSfera/actions/runs/47619552229), which also uploaded a debug APK artifact.
+The native Android shell, single-page HTML fetching, CSS text and attribute extraction, optional regex transformations, Room-backed extraction history, reusable selector profiles, structured field extraction UI/profile persistence, and JSON/JSONL/CSV/XML exports are implemented on the development branch. GitHub Actions run [47622154550](https://github.com/ErTapanJatakia/SetuSfera/actions/runs/47622154550) confirmed that the app compiles and assembles a debug APK, but exposed a Kotlin syntax error in a structured-export unit test; the test fix is being prepared. This is an engineering build, not a release-ready scraping product.
 
-A reusable structured extraction engine has now been added. It maps named fields to CSS selectors and supports text or attribute values, preserving definition order and validating duplicate/invalid field definitions. UI integration and persistence of structured field profiles remain in progress. This is an engineering build, not a release-ready scraping product.
+A policy-focused crawler foundation is being added as independently tested components: robots.txt rule evaluation and bounded same-host URL planning. Durable queue execution, network orchestration and UI integration remain subsequent work.
 
 ## Planned capabilities
 

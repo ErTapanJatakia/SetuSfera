@@ -37,11 +37,11 @@ class HistoryExportFormatterTest {
     @Test fun structuredResultsAndExtractionTypeAreExported() {
         val structured = records.single().copy(
             extractionType = "structured",
-            structuredResultsJson = "{\\"title\\":[\\"Example\\"]}"
+            structuredResultsJson = """{"title":["Example"]}"""
         )
         val json = HistoryExportFormatter.json(listOf(structured))
-        assertTrue(json.contains("\\"extractionType\\":\\"structured\\""))
-        assertTrue(json.contains("\\"structuredResults\\":{\\"title\\":[\\"Example\\"]}"))
+        assertTrue(json.contains(""""extractionType":"structured""""))
+        assertTrue(json.contains(""""structuredResults":{"title":["Example"]}"""))
         val csv = HistoryExportFormatter.csv(listOf(structured))
         assertTrue(csv.contains("structured"))
         assertTrue(csv.contains("title"))

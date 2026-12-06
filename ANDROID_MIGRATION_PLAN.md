@@ -87,7 +87,7 @@ No Android manifest, Gradle build, Kotlin/Java application source, or APK build 
 | 3 | Architecture and dependency validation | In progress | ADR, SDK/min-SDK decision, resolved dependencies and license review |
 | 4 | Native Android foundation | Implemented; CI verified | Clean build, app shell, navigation and localization |
 | 5 | Core fetching and extraction | Implemented; expanding | URL policy, bounded HTTP fetcher, CSS text/attribute/regex extraction, structured field engine and automated tests |
-| 6 | Crawler, persistence and export | Partially implemented | Local history/profiles and JSON/JSONL/CSV/XML exports; crawler queue, robots policy and checkpoint recovery remain |
+| 6 | Crawler, persistence and export | In progress | Local history/profiles and JSON/JSONL/CSV/XML exports implemented; robots policy evaluator and bounded same-host URL planner being added; durable queue and checkpoint recovery remain |
 | 7 | Hardening and RuStore release | Pending | Security/privacy review, phone/tablet tests, signed APK and listing assets |
 
 ## 7. Release gates
@@ -108,10 +108,11 @@ No Android manifest, Gradle build, Kotlin/Java application source, or APK build 
 
 ## 8. Immediate next execution batch
 
-1. Integrate structured field definitions into the extraction screen and reusable profile workflow.
-2. Add safe WebView-based dynamic rendering with an explicit untrusted-content boundary and no privileged JavaScript bridge.
-3. Implement bounded crawler jobs with robots.txt policy, per-host throttling, cancellation and persisted checkpoints.
-4. Complete the file-level audit, dependency/license review and network hardening.
+1. Complete and verify structured extraction UI/profile validation and export regression tests.
+2. Complete crawler policy core: robots.txt rule matching, same-host URL planning, canonical deduplication and hard page/depth bounds.
+3. Integrate safe WebView-based dynamic rendering with an explicit untrusted-content boundary and no privileged JavaScript bridge.
+4. Add Room-backed crawl jobs, WorkManager execution, per-host throttling, cancellation and persisted checkpoints.
+5. Complete the file-level audit, dependency/license review and network hardening.
 
 ## 9. User input and action
 
