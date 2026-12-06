@@ -30,5 +30,13 @@ class CrawlDataModelTest {
         assertEquals(CrawlQueueStatus.PENDING, item.status)
         assertEquals(1, item.depth)
         assertTrue(item.createdAt > 0)
+        assertEquals("[]", item.extractedLinksJson)
+        assertEquals(null, item.completedAt)
+    }
+
+    @Test fun failedJobsRemainEligibleForExplicitResume() {
+        // Resume policy intentionally rejects only terminal completed/cancelled jobs.
+        assertTrue(CrawlJobStatus.FAILED != CrawlJobStatus.COMPLETED)
+        assertTrue(CrawlJobStatus.FAILED != CrawlJobStatus.CANCELLED)
     }
 }

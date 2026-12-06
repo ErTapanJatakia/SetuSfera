@@ -14,7 +14,6 @@ import kotlinx.coroutines.delay
 import org.json.JSONArray
 import org.jsoup.Jsoup
 import java.net.URI
-import java.util.concurrent.TimeUnit
 
 /**
  * Single-host, robots-aware crawl worker.
@@ -41,7 +40,13 @@ class CrawlWorker(
 
         val robotsPolicy = try {
             RobotsTxtPolicy.parse(RobotsTxtFetcher().fetch(job.startUrl))
-        } catch (cancelled: InterruptedException) {
+        } catch (cancelled: CancellationException) {
+            val current = dao.getJob(jobId)
+            if (current?.status != CrawlJobStatus.PAUSED && current?.status != CrawlJobStatus.CANCELLED) {
+                dao.updateStatus(jobId, CrawlJobStatus.QUEUED)
+            }
+            return Result.success()
+        } catch (interrupted: InterruptedException) {
             val current = dao.getJob(jobId)
             if (current?.status != CrawlJobStatus.PAUSED && current?.status != CrawlJobStatus.CANCELLED) {
                 dao.updateStatus(jobId, CrawlJobStatus.QUEUED)
@@ -49,7 +54,11 @@ class CrawlWorker(
             }
             return Result.success()
         } catch (_: Exception) {
-            RobotsTxtPolicy.denyAll()
+            // Fail closed, but preserve the queue for an explicit retry/resume.
+            // Marking every pending URL BLOCKED would make a transient robots
+            // outage look like a successfully completed crawl.
+            dao.updateStatus(jobId, CrawlJobStatus.FAILED)
+            return Result.failure()
         }
 
         val fetcher = HttpPageFetcher()
@@ -68,6 +77,22 @@ class CrawlWorker(
 
             val item = dao.nextPending(jobId) ?: break
             if (dao.markInProgress(item.id) == 0) continue
+
+            // Re-read after claiming the row to close the pause/cancel race
+            // between the earlier status check and the queue state transition.
+            job = dao.getJob(jobId) ?: return Result.failure()
+            if (job.status == CrawlJobStatus.PAUSED || job.status == CrawlJobStatus.CANCELLED || isStopped) {
+                dao.finishQueueItem(
+                    id = item.id,
+                    status = CrawlQueueStatus.PENDING,
+                    httpStatus = null,
+                    pageTitle = null,
+                    linksDiscovered = 0,
+                    errorMessage = null,
+                    completedAt = null
+                )
+                return Result.success()
+            }
 
             val path = runCatching {
                 val uri = URI(item.url)
@@ -95,12 +120,12 @@ class CrawlWorker(
                     .filter { it.isNotBlank() }
                 val existing = dao.allQueuedUrls(jobId).toSet()
                 val remaining = (job.maxPages - dao.queueCount(jobId)).coerceAtLeast(0)
-                val candidates = CrawlPlanner.plan(
+                val candidates = if (remaining == 0) emptyList() else CrawlPlanner.plan(
                     baseUrl = page.finalUrl,
                     discoveredLinks = links,
                     currentDepth = item.depth,
                     maxDepth = job.maxDepth,
-                    maxPages = remaining.coerceAtLeast(1),
+                    maxPages = remaining,
                     alreadyQueued = existing
                 ).take(remaining)
                 candidates.forEach { candidate ->
@@ -112,16 +137,17 @@ class CrawlWorker(
                         )
                     )
                 }
-                dao.finishQueueItem(
+                dao.finishQueueItemAndRecordVisit(
                     id = item.id,
+                    jobId = jobId,
                     status = CrawlQueueStatus.DONE,
                     httpStatus = page.statusCode,
                     pageTitle = title,
                     linksDiscovered = candidates.size,
                     errorMessage = null,
-                    extractedLinksJson = JSONArray(candidates.map { it.url }).toString()
+                    extractedLinksJson = JSONArray(candidates.map { it.url }).toString(),
+                    failed = 0
                 )
-                dao.recordVisit(jobId, failed = 0)
             } catch (cancelled: CancellationException) {
                 dao.finishQueueItem(
                     id = item.id,
@@ -129,21 +155,23 @@ class CrawlWorker(
                     httpStatus = null,
                     pageTitle = null,
                     linksDiscovered = 0,
-                    errorMessage = "Cancelled; queued for recovery."
+                    errorMessage = "Cancelled; queued for recovery.",
+                    completedAt = null
                 )
                 val current = dao.getJob(jobId)
                 if (current?.status != CrawlJobStatus.PAUSED && current?.status != CrawlJobStatus.CANCELLED) {
                     dao.updateStatus(jobId, CrawlJobStatus.QUEUED)
                 }
                 return Result.success()
-            } catch (cancelled: InterruptedException) {
+            } catch (interrupted: InterruptedException) {
                 dao.finishQueueItem(
                     id = item.id,
                     status = CrawlQueueStatus.PENDING,
                     httpStatus = null,
                     pageTitle = null,
                     linksDiscovered = 0,
-                    errorMessage = "Interrupted; queued for recovery."
+                    errorMessage = "Interrupted; queued for recovery.",
+                    completedAt = null
                 )
                 val current = dao.getJob(jobId)
                 if (current?.status != CrawlJobStatus.PAUSED && current?.status != CrawlJobStatus.CANCELLED) {
@@ -152,15 +180,16 @@ class CrawlWorker(
                 }
                 return Result.success()
             } catch (error: Exception) {
-                dao.finishQueueItem(
+                dao.finishQueueItemAndRecordVisit(
                     id = item.id,
+                    jobId = jobId,
                     status = CrawlQueueStatus.FAILED,
                     httpStatus = null,
                     pageTitle = null,
                     linksDiscovered = 0,
-                    errorMessage = error.message?.take(500) ?: "Page fetch failed."
+                    errorMessage = error.message?.take(500) ?: "Page fetch failed.",
+                    failed = 1
                 )
-                dao.recordVisit(jobId, failed = 1)
             }
 
             processed++

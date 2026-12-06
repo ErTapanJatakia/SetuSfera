@@ -38,13 +38,13 @@ No Android manifest, Gradle build, Kotlin/Java application source, or APK build 
 | Adaptive element tracking | Similarity scoring over labels, attributes, hierarchy and nearby text | Medium; confidence and user review required |
 | Link discovery and bounded crawling | Domain-scoped queue, canonical URL deduplication, depth/page limits | Implemented in bounded WorkManager batches; same-host redirects enforced |
 | Concurrency and throttling | Bounded coroutine workers, per-host limits, delays and backoff | High; execution pending |
-| Pause/resume/checkpointing | Room/SQLite persisted crawl queue and job state | WorkManager orchestration and user controls implemented; process-death recovery validation pending |
+| Pause/resume/checkpointing | Room/SQLite persisted crawl queue and job state | WorkManager orchestration and user controls implemented; recovery hardening in progress |
 | Cookies and sessions | Per-profile cookie jar / WebView profile controls | Medium; isolation and user-visible controls required |
-| robots.txt | Parser/cache and policy enforcement before scheduling requests | Rule evaluator and network retrieval integrated; retrieval failure blocks crawling |
+| robots.txt | Parser/cache and policy enforcement before scheduling requests | Rule evaluator and network retrieval integrated; retrieval failure now preserves the queue and marks the job failed for explicit resume |
 | Sitemap/XML/CSV feeds | Native XML/CSV readers and feed discovery | High |
 | JSON/JSONL/CSV/XML export | Local file export via Android Storage Access Framework | Current and full history exports implemented; crawl JSON/CSV exports implemented |
 | Response cache and replay | Bounded local cache with clear retention controls | High |
-| Crawl statistics and progress | Local job events and progress dashboard | Job counters and live Room-backed job list integrated |
+| Crawl statistics and progress | Local job events and progress dashboard | Job counters and live Room-backed job list integrated; terminal page result/counter updates are transactional |
 | RAG-ready Markdown | Sanitized local HTML-to-Markdown conversion and file export | Medium-high |
 | MCP server / remote agent control | Not in initial APK; optional later local-only integration assessment | Deferred; no server dependency |
 | Browser screenshots/network history | WebView-supported capture and limited request metadata where platform APIs allow | Partial |
@@ -87,9 +87,9 @@ No Android manifest, Gradle build, Kotlin/Java application source, or APK build 
 | 3 | Architecture and dependency validation | In progress | ADR, SDK/min-SDK decision, resolved dependency and license review |
 | 4 | Native Android foundation | Implemented; CI verified | App shell, navigation, localization and successful debug build |
 | 5 | Static fetching and extraction | Implemented; CI verified | URL policy, bounded HTTP fetcher, CSS text/attribute/regex extraction and tests |
-| 6 | Local persistence, profiles and exports | Implemented; CI verified | Room history, selector profiles, structured profile persistence and JSON/JSONL/CSV/XML exports |
+| 6 | Local persistence, profiles and exports | Implemented; further validation | Room history, selector profiles, structured profile persistence and JSON/JSONL/CSV/XML exports |
 | 7 | Structured extraction | Implemented; CI verified | Multi-field CSS extraction engine, UI, profile persistence, history and export support |
-| 8 | Dynamic rendering and crawler | In progress | WorkManager batch execution, robots retrieval/enforcement, same-host redirect controls, bounded queue, pause/resume/cancel UI and crawl result exports implemented; WebView and process-death validation remain |
+| 8 | Dynamic rendering and crawler | In progress | WorkManager batch execution, robots retrieval/enforcement, same-host redirect controls, bounded queue, pause/resume/cancel UI and crawl result exports implemented; lifecycle recovery hardening in progress; WebView remains |
 | 9 | Security hardening and RuStore release | Pending | SSRF/DNS hardening, dependency/license audit, privacy review, phone/tablet tests, signed APK and RuStore package |
 
 ## 7. Release gates
@@ -97,7 +97,7 @@ No Android manifest, Gradle build, Kotlin/Java application source, or APK build 
 - [ ] Complete file-level preservation/migration register.
 - [ ] Review all retained source material before any app-facing reuse.
 - [ ] Complete resolved dependency/SBOM and license review.
-- [x] Native Android debug build and JVM unit tests pass on the development branch (Run #51).
+- [x] Native Android debug build and JVM unit tests pass on the development branch (Run #52).
 - [ ] en-IN and ru-RU UI complete.
 - [ ] Phone and tablet responsive validation.
 - [ ] Static HTTP, dynamic WebView, parsing, selector, crawler, checkpoint and export tests pass.

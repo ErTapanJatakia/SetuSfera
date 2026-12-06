@@ -36,7 +36,13 @@ interface CrawlJobDao {
     @Query("SELECT url FROM crawl_queue WHERE jobId = :jobId")
     suspend fun allQueuedUrls(jobId: String): List<String>
 
-    @Query("UPDATE crawl_queue SET status = 'IN_PROGRESS' WHERE id = :id AND status = 'PENDING'")
+    @Query("""
+        UPDATE crawl_queue
+        SET status = 'IN_PROGRESS', httpStatus = NULL, pageTitle = NULL,
+            linksDiscovered = 0, errorMessage = NULL, extractedLinksJson = '[]',
+            completedAt = NULL
+        WHERE id = :id AND status = 'PENDING'
+    """)
     suspend fun markInProgress(id: Long): Int
 
     @Query("""
@@ -54,8 +60,36 @@ interface CrawlJobDao {
         linksDiscovered: Int,
         errorMessage: String?,
         extractedLinksJson: String = "[]",
-        completedAt: Long = System.currentTimeMillis()
+        completedAt: Long? = System.currentTimeMillis()
     )
+
+    /**
+     * Persists a terminal page outcome and its job counters atomically.
+     * A process death can therefore never leave a DONE/FAILED page uncounted.
+     */
+    @Transaction
+    suspend fun finishQueueItemAndRecordVisit(
+        id: Long,
+        jobId: String,
+        status: String,
+        httpStatus: Int?,
+        pageTitle: String?,
+        linksDiscovered: Int,
+        errorMessage: String?,
+        extractedLinksJson: String = "[]",
+        failed: Int
+    ) {
+        finishQueueItem(
+            id = id,
+            status = status,
+            httpStatus = httpStatus,
+            pageTitle = pageTitle,
+            linksDiscovered = linksDiscovered,
+            errorMessage = errorMessage,
+            extractedLinksJson = extractedLinksJson
+        )
+        recordVisit(jobId, failed)
+    }
 
     @Query("""
         UPDATE crawl_jobs
@@ -69,7 +103,7 @@ interface CrawlJobDao {
     @Query("UPDATE crawl_jobs SET status = :status, updatedAt = :updatedAt WHERE jobId = :jobId")
     suspend fun updateStatus(jobId: String, status: String, updatedAt: Long = System.currentTimeMillis())
 
-    @Query("UPDATE crawl_queue SET status = 'PENDING' WHERE jobId = :jobId AND status = 'IN_PROGRESS'")
+    @Query("UPDATE crawl_queue SET status = 'PENDING', completedAt = NULL WHERE jobId = :jobId AND status = 'IN_PROGRESS'")
     suspend fun recoverInProgress(jobId: String): Int
 
     @Query("SELECT COUNT(*) FROM crawl_queue WHERE jobId = :jobId AND status = 'PENDING'")
