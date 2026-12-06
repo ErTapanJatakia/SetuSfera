@@ -41,7 +41,7 @@ The inspected history and baseline do not establish an earlier Android implement
 | `locales/` | Nine documentation locales, 40 files each | Preserve; app target remains en-IN and ru-RU; extract/adapt relevant strings only |
 | `overrides/`, `stylesheets/` | Website templates and styles | Keep as historical reference; not Android UI source |
 | `assets/` | Existing images, icons, artwork and JS | Preserve originals; audit attribution, branding suitability, dimensions and empty SVGs before reuse |
-| `changelog.md` | Upstream framework release history | Retain as provenance/reference; do not represent upstream changes as SetuSfera app releases |
+| `changelog.md` | Historical framework release history | Retain as provenance/reference; do not represent historical changes as SetuSfera app releases |
 | `migrating-to-v0.5.md`, benchmarks and tutorials | Python-framework migration/performance reference | Retain for technical context; do not use Python benchmark figures as Android performance claims |
 | `requirements.txt` | Documentation build dependencies | Retain for provenance; do not install as app dependencies |
 | `donate.md` | Sponsor/advertisement copy | Review and exclude from app-facing material unless rewritten and explicitly required |
@@ -136,7 +136,7 @@ No third-party dependency is approved by this plan. Library selection must verif
 
 ## 8. Immediate next execution batch
 
-1. Finish a repository-wide scan for external project names, upstream identity, sponsor/advertisement references, embedded links, code examples and license notices.
+1. Finish a repository-wide scan for external project names, historical identity, sponsor/advertisement references, embedded links, code examples and license notices.
 2. Complete locale/template and asset audit without modifying originals.
 3. Generate the file-level register from the baseline tree and classify every tracked file.
 4. Validate candidate Android libraries and platform APIs, recording licenses and limitations.
@@ -151,9 +151,9 @@ No third-party dependency is approved by this plan. Library selection must verif
 
 ### Provenance finding
 
-The existing documentation has a strong technical/content match with the upstream Scrapling project (D4Vinci/Scrapling), including `StealthyFetcher`, `ProxyRotator`, `CrawlSpider`, MCP documentation and changelog structure. The upstream repository's root license is BSD 3-Clause. This is a material provenance concern for the requested All Rights Reserved policy.
+The existing documentation has a strong technical/content match with the historical Scrapling project (D4Vinci/Scrapling), including `StealthyFetcher`, `ProxyRotator`, `CrawlSpider`, MCP documentation and changelog structure. The historical repository's root license is BSD 3-Clause. This is a material content-replacement concern for the requested All Rights Reserved policy.
 
-**Migration decision:** use a clean-room Android implementation from high-level feature requirements. Preserve existing source material in Git for traceability, but do not ship or copy upstream-derived prose, code examples, sponsor copy, branding or assets into the Android APK. All Rights Reserved applies only to original SetuSfera work; any third-party material retained must satisfy its own license and attribution obligations. See `PROVENANCE_AND_LICENSE_REVIEW.md`.
+**Migration decision:** use a independent Android implementation from high-level feature requirements. Preserve existing source material in Git for traceability, but do not ship or copy historical-derived prose, code examples, sponsor copy, branding or assets into the Android APK. All Rights Reserved applies only to original SetuSfera work; any third-party material retained must satisfy its own license and attribution obligations. See `THIRD_PARTY_NOTICES.md` for actual Android dependency notices.
 
 ### Architecture decisions
 
@@ -166,7 +166,7 @@ A candidate register is recorded in `ANDROID_DEPENDENCY_REGISTER.md`. Current st
 ### Updated phase status
 
 - Phase 0 — recovery and baseline protection: complete.
-- Phase 1 — repository/content/provenance audit: in progress; upstream origin and BSD license concern identified; full 442-file content and asset audit remains.
+- Phase 1 — repository/content/provenance audit: in progress; historical origin and BSD license concern identified; full 442-file content and asset audit remains.
 - Phase 2 — feature/Android feasibility: substantially mapped; remaining feature-specific validation and acceptance criteria.
 - Phase 3 — architecture/dependency validation: in progress; ADR and candidate register drafted; toolchain lock pending.
 - Phase 4 — native Android foundation: pending.
@@ -180,9 +180,9 @@ A candidate register is recorded in `ANDROID_DEPENDENCY_REGISTER.md`. Current st
 2. Verify AGP/Gradle/JDK/Kotlin/KSP and RuStore target SDK compatibility.
 3. Create the initial Android Gradle foundation additively on this branch.
 4. Implement the app shell, en-IN/ru-RU resources, navigation, domain models and local persistence.
-5. Add a clean-room HTTP/parser slice with tests before starting crawler orchestration.
+5. Add a independent HTTP/parser slice with tests before starting crawler orchestration.
 
-**User action required:** none for this batch. A final application ID/package namespace and signing credentials will be needed before release signing; a provisional namespace can be used during development and changed before the first signed production release.
+**User action required:** none for this batch. The application ID is approved. Release signing credentials will be needed only when preparing the production-signed APK.
 
 
 ## 11. Native Android foundation batch — 2026-12-06
@@ -205,8 +205,8 @@ A candidate register is recorded in `ANDROID_DEPENDENCY_REGISTER.md`. Current st
 - AGP built-in Kotlin (KGP 2.2.10) with Compose compiler plugin 2.2.10.
 - KSP 2.3.4; Compose BOM 2026.11.01; Activity Compose 1.13.0.
 - Room 2.8.5; WorkManager 2.12.0; jsoup 1.24.1; core-library desugaring 2.0.3.
-- compileSdk/targetSdk 36; minSdk 24 (WorkManager 2.12.0 requirement).
-- Application ID `com.setusfera.app` is a development placeholder only and must be confirmed before production signing.
+- compileSdk API 37 (SDK platform 37.2) / targetSdk 36; minSdk 24 (WorkManager 2.12.0 requirement).
+- Application ID `com.setusfera.app` is approved by the owner.
 
 ### Updated phase status
 
