@@ -6,20 +6,20 @@ import org.junit.Test
 
 class HistoryExportFormatterTest {
     private val records = listOf(
-        ExtractionRunEntity(1, "https://example.org/a?x=1&y=2", "A \\"title\\"", "h1", 200,
-            "[\\"one\\",\\"two\\"]", 1000L)
+        ExtractionRunEntity(1, "https://example.org/a?x=1&y=2", "A \"title\"", "h1", 200,
+            "[\"one\",\"two\"]", 1000L)
     )
 
     @Test fun jsonIncludesRecordMetadataAndResults() {
         val output = HistoryExportFormatter.json(records)
-        assertTrue(output.contains("\\"sourceUrl\\":\\"https://example.org/a?x=1&y=2\\""))
-        assertTrue(output.contains("\\"results\\":[\\"one\\",\\"two\\"]"))
-        assertTrue(output.contains("A \\\\\\"title\\\\\\""))
+        assertTrue(output.contains("\"sourceUrl\":\"https://example.org/a?x=1&y=2\""))
+        assertTrue(output.contains("\"results\":[\"one\",\"two\"]"))
+        assertTrue(output.contains("A \\\"title\\\""))
     }
 
     @Test fun csvEscapesQuotesAndIncludesAllFields() {
         val output = HistoryExportFormatter.csv(records)
-        assertTrue(output.contains("\\\"A \\"\\"title\\"\\"\\\""))
+        assertTrue(output.contains("\"A \"\"title\"\"\""))
         assertTrue(output.contains("https://example.org/a?x=1&y=2"))
     }
 
@@ -49,18 +49,20 @@ class HistoryExportFormatterTest {
         assertTrue(xml.contains("<structuredResultsJson>"))
     }
 
+
     @Test fun dynamicRenderExportsUnknownHttpStatusWithoutInventingAResponseCode() {
         val dynamic = records.single().copy(httpStatus = 0)
         val json = HistoryExportFormatter.json(listOf(dynamic))
-        assertTrue(json.contains("\\"httpStatus\\":null"))
+        assertTrue(json.contains(""""httpStatus":null"""))
         val csv = HistoryExportFormatter.csv(listOf(dynamic))
-        assertTrue(csv.contains("\\\"\\\",\\\"1000\\\""))
+        val row = csv.split("\r\n").drop(1).first()
+        assertTrue(row.split(",")[4] == "\"\"")
         val xml = HistoryExportFormatter.xml(listOf(dynamic))
         assertTrue(xml.contains("<httpStatus></httpStatus>"))
     }
 
     @Test fun blankResultsAreExportedAsAnEmptyArray() {
         val record = records.single().copy(resultsJson = " ")
-        assertTrue(HistoryExportFormatter.json(listOf(record)).contains("\\"results\\":[]"))
+        assertTrue(HistoryExportFormatter.json(listOf(record)).contains("\"results\":[]"))
     }
 }
