@@ -16,8 +16,8 @@
     <string name="data_description">Review records, remove duplicates and export JSON, JSONL, CSV or XML.</string>
     <string name="settings_title">Settings and privacy</string>
     <string name="settings_description">Manage language, storage, session data, network safeguards and retention.</string>
-    <string name="foundation_status_title">First extraction workflow implemented</string>
-    <string name="foundation_status_body">Basic single-page HTML fetching and CSS text extraction are implemented. Local history, reusable profiles, dynamic rendering, crawling and export are still in development.</string>
+    <string name="foundation_status_title">Local extraction history implemented</string>
+    <string name="foundation_status_body">Single-page HTML fetching, CSS text extraction, local extraction history and reusable selector profiles are implemented. Dynamic rendering, crawling and export are still in development.</string>
     <string name="module_implementation_notice">This module is planned and its complete workflow is still under development.</string>
     <string name="extract_workflow_intro">Enter a public web page and a CSS selector to fetch HTML and preview matching text.</string>
     <string name="extract_url_label">Page URL</string>
@@ -25,7 +25,13 @@
     <string name="extract_selector_help">Examples: h1, article p, .product-title</string>
     <string name="extract_run_button">Fetch and extract</string>
     <string name="extract_no_matches">The page loaded, but the selector returned no text matches.</string>
-    <string name="extract_success">Extracted %1$d result(s) (HTTP %2$d).</string>
+    <string name="extract_success">Extracted %1$d result(s) (HTTP %2$d). Saved locally.</string>
     <string name="extract_failed">The page could not be fetched or processed.</string>
     <string name="extract_local_notice">Requests run directly from this device. Only public HTTP/HTTPS hosts are allowed; local and private network addresses are blocked. Large responses and excessive redirects are limited.</string>
+    <string name="profile_name_label">Profile name</string>
+    <string name="profile_save">Save selector profile</string>
+    <string name="profile_saved">Selector profile saved.</string>
+    <string name="profile_list_title">Saved selector profiles</string>
+    <string name="history_empty">No extraction history yet. Successful extractions will appear here.</string>
+    <string name="history_status">HTTP %1$d · %2$d result(s)</string>
 </resources>

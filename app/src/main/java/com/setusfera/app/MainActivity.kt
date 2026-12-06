@@ -9,9 +9,11 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
-import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.grid.items as gridItems
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
@@ -25,8 +27,10 @@ import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -35,16 +39,22 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.setusfera.app.data.ExtractionRunEntity
+import com.setusfera.app.data.SelectorProfileEntity
+import com.setusfera.app.data.SetuSferaDatabase
 import com.setusfera.app.extraction.HtmlExtractor
 import com.setusfera.app.extraction.HttpPageFetcher
 import com.setusfera.app.extraction.UrlPolicy
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import org.json.JSONArray
+import java.text.DateFormat
+import java.util.Date
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -67,6 +77,8 @@ private val destinations = listOf(
 @Composable
 private fun SetuSferaApp() {
     var selectedDestination by rememberSaveable { mutableIntStateOf(0) }
+    val context = LocalContext.current
+    val database = remember { SetuSferaDatabase.get(context) }
     Scaffold(
         topBar = {
             TopAppBar(title = {
@@ -91,7 +103,8 @@ private fun SetuSferaApp() {
         val destination = destinations[selectedDestination]
         when (selectedDestination) {
             0 -> HomeScreen(Modifier.fillMaxSize().padding(padding))
-            1 -> ExtractionScreen(Modifier.fillMaxSize().padding(padding))
+            1 -> ExtractionScreen(Modifier.fillMaxSize().padding(padding), database)
+            3 -> DataScreen(Modifier.fillMaxSize().padding(padding), database)
             else -> ModuleScreen(stringResource(destination.title), stringResource(destination.description),
                 Modifier.fillMaxSize().padding(padding))
         }
@@ -119,7 +132,7 @@ private fun HomeScreen(modifier: Modifier = Modifier) {
                 }
             }
         }
-        items(modules) { module ->
+        gridItems(modules) { module ->
             Card(Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(stringResource(module.title), style = MaterialTheme.typography.titleMedium,
@@ -143,13 +156,15 @@ private fun HomeScreen(modifier: Modifier = Modifier) {
 }
 
 @Composable
-private fun ExtractionScreen(modifier: Modifier = Modifier) {
+private fun ExtractionScreen(modifier: Modifier = Modifier, database: SetuSferaDatabase) {
     var url by rememberSaveable { mutableStateOf("") }
     var selector by rememberSaveable { mutableStateOf("title") }
+    var profileName by rememberSaveable { mutableStateOf("") }
     var extracted by remember { mutableStateOf<List<String>>(emptyList()) }
     var pageTitle by remember { mutableStateOf("") }
     var message by remember { mutableStateOf<String?>(null) }
     var loading by remember { mutableStateOf(false) }
+    val profiles by database.selectorProfileDao().observeAll().collectAsState(initial = emptyList())
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
 
@@ -177,7 +192,19 @@ private fun ExtractionScreen(modifier: Modifier = Modifier) {
                 try {
                     val page = withContext(Dispatchers.IO) { HttpPageFetcher().fetch(validated.getOrThrow()) }
                     val values = withContext(Dispatchers.Default) { HtmlExtractor.extractText(page.html, selector) }
-                    pageTitle = HtmlExtractor.pageTitle(page.html)
+                    val title = withContext(Dispatchers.Default) { HtmlExtractor.pageTitle(page.html) }
+                    withContext(Dispatchers.IO) {
+                        database.extractionRunDao().insert(
+                            ExtractionRunEntity(
+                                sourceUrl = page.finalUrl,
+                                pageTitle = title,
+                                selector = selector.trim(),
+                                httpStatus = page.statusCode,
+                                resultsJson = JSONArray(values).toString()
+                            )
+                        )
+                    }
+                    pageTitle = title
                     extracted = values
                     message = if (values.isEmpty()) context.getString(R.string.extract_no_matches)
                     else context.getString(R.string.extract_success, values.size, page.statusCode)
@@ -188,6 +215,29 @@ private fun ExtractionScreen(modifier: Modifier = Modifier) {
         }, enabled = !loading && url.isNotBlank() && selector.isNotBlank(), modifier = Modifier.fillMaxWidth()) {
             if (loading) CircularProgressIndicator() else Text(stringResource(R.string.extract_run_button))
         }
+
+        OutlinedTextField(value = profileName, onValueChange = { profileName = it },
+            modifier = Modifier.fillMaxWidth(), label = { Text(stringResource(R.string.profile_name_label)) },
+            singleLine = true)
+        Button(onClick = {
+            scope.launch {
+                database.selectorProfileDao().save(
+                    SelectorProfileEntity(name = profileName.trim(), selector = selector.trim())
+                )
+                profileName = ""
+                message = context.getString(R.string.profile_saved)
+            }
+        }, enabled = profileName.isNotBlank() && selector.isNotBlank(), modifier = Modifier.fillMaxWidth()) {
+            Text(stringResource(R.string.profile_save))
+        }
+        if (profiles.isNotEmpty()) {
+            Text(stringResource(R.string.profile_list_title), style = MaterialTheme.typography.titleMedium)
+            profiles.forEach { profile ->
+                TextButton(onClick = { selector = profile.selector }, modifier = Modifier.fillMaxWidth()) {
+                    Text("${profile.name} — ${profile.selector}")
+                }
+            }
+        }
         message?.let { Text(it, style = MaterialTheme.typography.bodyMedium) }
         if (pageTitle.isNotBlank()) Text(pageTitle, style = MaterialTheme.typography.titleLarge)
         extracted.forEachIndexed { index, value ->
@@ -195,6 +245,47 @@ private fun ExtractionScreen(modifier: Modifier = Modifier) {
         }
         Text(stringResource(R.string.extract_local_notice), style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
+}
+
+@Composable
+private fun DataScreen(modifier: Modifier = Modifier, database: SetuSferaDatabase) {
+    val runs by database.extractionRunDao().observeAll().collectAsState(initial = emptyList())
+    val scope = rememberCoroutineScope()
+    Column(modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Text(stringResource(R.string.data_title), style = MaterialTheme.typography.headlineMedium)
+        if (runs.isEmpty()) {
+            Text(stringResource(R.string.history_empty), style = MaterialTheme.typography.bodyMedium)
+        } else {
+            Text("${runs.size} saved extraction(s)", style = MaterialTheme.typography.labelLarge)
+            LazyColumn(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                items(runs, key = { it.id }) { run ->
+                    val values = remember(run.id, run.resultsJson) {
+                        runCatching {
+                            val array = JSONArray(run.resultsJson)
+                            (0 until array.length()).map { array.optString(it) }
+                        }.getOrDefault(emptyList())
+                    }
+                    Card(Modifier.fillMaxWidth()) {
+                        Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                            Text(run.pageTitle.ifBlank { run.sourceUrl }, style = MaterialTheme.typography.titleMedium)
+                            Text(run.sourceUrl, style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            Text("CSS: ${run.selector}", style = MaterialTheme.typography.labelMedium)
+                            Text(stringResource(R.string.history_status, run.httpStatus, values.size),
+                                style = MaterialTheme.typography.labelSmall)
+                            Text(DateFormat.getDateTimeInstance().format(Date(run.createdAt)),
+                                style = MaterialTheme.typography.labelSmall)
+                            values.take(5).forEach { Text("• $it", style = MaterialTheme.typography.bodySmall) }
+                            if (values.size > 5) Text("+ ${values.size - 5} more", style = MaterialTheme.typography.bodySmall)
+                            TextButton(onClick = { scope.launch { database.extractionRunDao().deleteById(run.id) } }) {
+                                Text("Delete record")
+                            }
+                        }
+                    }
+                }
+            }
+        }
     }
 }
 

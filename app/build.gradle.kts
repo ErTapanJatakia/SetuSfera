@@ -5,8 +5,13 @@ plugins {
 }
 
 android {
+    compileSdk {
+        version = release(37) {
+            minorApiLevel = 2
+        }
+    }
+
     namespace = "com.setusfera.app"
-    compileSdk = 37
 
     defaultConfig {
         applicationId = "com.setusfera.app"

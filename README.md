@@ -13,9 +13,9 @@ SetuSfera is an independently developed native Android application for phones an
 
 ## Current engineering status
 
-The native Android shell and the first functional extraction workflow are implemented on the development branch. The current workflow validates a public HTTP/HTTPS URL, fetches a bounded HTML response, and extracts matching text using CSS selectors.
+The native Android shell, single-page HTML fetching, CSS text extraction, Room-backed extraction history and reusable CSS selector profiles are implemented on the development branch. Extraction runs are stored locally on the device and can be reviewed or deleted from the Data screen.
 
-This is an early engineering slice, not a release-ready scraping product. Local extraction history, reusable profiles, attribute and transformed extraction, JavaScript-rendered pages, crawl orchestration, durable job recovery and exports remain under development. Network policy and DNS handling require further security hardening before production use.
+This remains an early engineering build, not a release-ready scraping product. Attribute and transformed extraction, export, JavaScript-rendered pages, crawl orchestration, durable job recovery and production-grade network hardening remain under development.
 
 ## Planned capabilities
 
@@ -42,7 +42,7 @@ The initial release will not promise CAPTCHA solving, anti-bot bypass, stealth/f
 
 - JDK 17
 - Gradle 9.6.0
-- Android SDK Platform 37.2 (compile SDK API 37)
+- Android SDK Platform API 37.2 (compile SDK)
 - Android Build Tools 37.0.0
 
 Build a debug APK:
