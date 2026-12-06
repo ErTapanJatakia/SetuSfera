@@ -7,7 +7,8 @@ package com.setusfera.app.crawl
  */
 class RobotsTxtPolicy private constructor(
     private val groups: List<Group>,
-    private val unavailable: Boolean
+    private val unavailable: Boolean,
+    val sitemapUrls: List<String>
 ) {
     private data class Rule(val allow: Boolean, val path: String, val order: Int)
     private data class Group(val agents: List<String>, val rules: List<Rule>)
@@ -53,6 +54,7 @@ class RobotsTxtPolicy private constructor(
     companion object {
         fun parse(text: String): RobotsTxtPolicy {
             val groups = mutableListOf<Group>()
+            val sitemaps = linkedSetOf<String>()
             var agents = mutableListOf<String>()
             var rules = mutableListOf<Rule>()
             var sawRule = false
@@ -79,13 +81,14 @@ class RobotsTxtPolicy private constructor(
                             sawRule = true
                         }
                     }
+                    "sitemap" -> if (value.isNotBlank()) sitemaps += value
                 }
             }
             flush()
-            return RobotsTxtPolicy(groups, unavailable = false)
+            return RobotsTxtPolicy(groups, unavailable = false, sitemapUrls = sitemaps.toList())
         }
 
         /** Fail-closed policy for a robots.txt fetch/parse failure. */
-        fun denyAll(): RobotsTxtPolicy = RobotsTxtPolicy(emptyList(), unavailable = true)
+        fun denyAll(): RobotsTxtPolicy = RobotsTxtPolicy(emptyList(), unavailable = true, sitemapUrls = emptyList())
     }
 }

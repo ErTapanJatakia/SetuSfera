@@ -1,5 +1,6 @@
 package com.setusfera.app.crawl
 
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -30,5 +31,19 @@ class RobotsTxtPolicyTest {
 
     @Test fun denyAllIsFailClosed() {
         assertFalse(RobotsTxtPolicy.denyAll().allows("/"))
+    }
+
+    @Test fun parsesAndDeduplicatesSitemapDirectives() {
+        val policy = RobotsTxtPolicy.parse("""
+            User-agent: *
+            Disallow: /private
+            Sitemap: https://example.org/sitemap.xml
+            Sitemap: https://example.org/sitemap.xml
+            Sitemap: https://example.org/news.xml
+        """.trimIndent())
+        assertEquals(
+            listOf("https://example.org/sitemap.xml", "https://example.org/news.xml"),
+            policy.sitemapUrls
+        )
     }
 }

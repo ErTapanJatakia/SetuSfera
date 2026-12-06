@@ -30,8 +30,6 @@ class CrawlWorker(
         val dao = SetuSferaDatabase.get(applicationContext).crawlJobDao()
         var job = dao.getJob(jobId) ?: return Result.failure()
 
-        // Compare-and-set prevents a delayed worker from reviving a paused or
-        // cancelled job. QUEUED and RUNNING are accepted for normal retries.
         if (dao.startIfRunnable(jobId) == 0) return Result.success()
         dao.recoverInProgress(jobId)
         job = dao.getJob(jobId) ?: return Result.failure()
@@ -45,12 +43,13 @@ class CrawlWorker(
         } catch (interrupted: InterruptedException) {
             return if (dao.requeueIfRunning(jobId) > 0) Result.retry() else Result.success()
         } catch (_: Exception) {
-            // Fail closed, but preserve the queue for an explicit retry/resume.
             dao.failIfRunning(jobId)
             return Result.failure()
         }
 
         val fetcher = HttpPageFetcher()
+        seedFromSitemaps(jobId, job.startUrl, job.allowedHost, job.maxPages, robotsPolicy, fetcher, dao)
+
         val batchLimit = 8
         var processed = 0
 
@@ -65,18 +64,11 @@ class CrawlWorker(
             val item = dao.nextPending(jobId) ?: break
             if (dao.markInProgress(item.id) == 0) continue
 
-            // Re-read after claiming. If a user transition won the race,
-            // release the row back to PENDING without changing job state.
             job = dao.getJob(jobId) ?: return Result.failure()
             if (job.status != CrawlJobStatus.RUNNING || isStopped) {
                 dao.finishQueueItem(
-                    id = item.id,
-                    status = CrawlQueueStatus.PENDING,
-                    httpStatus = null,
-                    pageTitle = null,
-                    linksDiscovered = 0,
-                    errorMessage = null,
-                    completedAt = null
+                    id = item.id, status = CrawlQueueStatus.PENDING, httpStatus = null,
+                    pageTitle = null, linksDiscovered = 0, errorMessage = null, completedAt = null
                 )
                 return Result.success()
             }
@@ -87,13 +79,9 @@ class CrawlWorker(
             }.getOrDefault("/")
             if (!robotsPolicy.allows(path)) {
                 dao.finishQueueItem(
-                    id = item.id,
-                    status = CrawlQueueStatus.BLOCKED,
-                    httpStatus = null,
-                    pageTitle = null,
-                    linksDiscovered = 0,
-                    errorMessage = "Blocked by robots.txt policy.",
-                    extractedLinksJson = "[]"
+                    id = item.id, status = CrawlQueueStatus.BLOCKED, httpStatus = null,
+                    pageTitle = null, linksDiscovered = 0,
+                    errorMessage = "Blocked by robots.txt policy.", extractedLinksJson = "[]"
                 )
                 processed++
                 continue
@@ -108,66 +96,38 @@ class CrawlWorker(
                 val existing = dao.allQueuedUrls(jobId).toSet()
                 val remaining = (job.maxPages - dao.queueCount(jobId)).coerceAtLeast(0)
                 val candidates = if (remaining == 0) emptyList() else CrawlPlanner.plan(
-                    baseUrl = page.finalUrl,
-                    discoveredLinks = links,
-                    currentDepth = item.depth,
-                    maxDepth = job.maxDepth,
-                    maxPages = remaining,
-                    alreadyQueued = existing
+                    baseUrl = page.finalUrl, discoveredLinks = links, currentDepth = item.depth,
+                    maxDepth = job.maxDepth, maxPages = remaining, alreadyQueued = existing
                 ).take(remaining)
                 candidates.forEach { candidate ->
-                    dao.enqueue(
-                        CrawlQueueEntity(
-                            jobId = jobId,
-                            url = candidate.url,
-                            depth = candidate.depth
-                        )
-                    )
+                    dao.enqueue(CrawlQueueEntity(jobId = jobId, url = candidate.url, depth = candidate.depth))
                 }
                 dao.finishQueueItemAndRecordVisit(
-                    id = item.id,
-                    jobId = jobId,
-                    status = CrawlQueueStatus.DONE,
-                    httpStatus = page.statusCode,
-                    pageTitle = title,
-                    linksDiscovered = candidates.size,
-                    errorMessage = null,
-                    extractedLinksJson = JSONArray(candidates.map { it.url }).toString(),
+                    id = item.id, jobId = jobId, status = CrawlQueueStatus.DONE,
+                    httpStatus = page.statusCode, pageTitle = title, linksDiscovered = candidates.size,
+                    errorMessage = null, extractedLinksJson = JSONArray(candidates.map { it.url }).toString(),
                     failed = 0
                 )
             } catch (cancelled: CancellationException) {
                 dao.finishQueueItem(
-                    id = item.id,
-                    status = CrawlQueueStatus.PENDING,
-                    httpStatus = null,
-                    pageTitle = null,
-                    linksDiscovered = 0,
-                    errorMessage = "Cancelled; queued for recovery.",
-                    completedAt = null
+                    id = item.id, status = CrawlQueueStatus.PENDING, httpStatus = null,
+                    pageTitle = null, linksDiscovered = 0,
+                    errorMessage = "Cancelled; queued for recovery.", completedAt = null
                 )
                 dao.requeueIfRunning(jobId)
                 return Result.success()
             } catch (interrupted: InterruptedException) {
                 dao.finishQueueItem(
-                    id = item.id,
-                    status = CrawlQueueStatus.PENDING,
-                    httpStatus = null,
-                    pageTitle = null,
-                    linksDiscovered = 0,
-                    errorMessage = "Interrupted; queued for recovery.",
-                    completedAt = null
+                    id = item.id, status = CrawlQueueStatus.PENDING, httpStatus = null,
+                    pageTitle = null, linksDiscovered = 0,
+                    errorMessage = "Interrupted; queued for recovery.", completedAt = null
                 )
                 return if (dao.requeueIfRunning(jobId) > 0) Result.retry() else Result.success()
             } catch (error: Exception) {
                 dao.finishQueueItemAndRecordVisit(
-                    id = item.id,
-                    jobId = jobId,
-                    status = CrawlQueueStatus.FAILED,
-                    httpStatus = null,
-                    pageTitle = null,
-                    linksDiscovered = 0,
-                    errorMessage = error.message?.take(500) ?: "Page fetch failed.",
-                    failed = 1
+                    id = item.id, jobId = jobId, status = CrawlQueueStatus.FAILED,
+                    httpStatus = null, pageTitle = null, linksDiscovered = 0,
+                    errorMessage = error.message?.take(500) ?: "Page fetch failed.", failed = 1
                 )
             }
 
@@ -183,13 +143,55 @@ class CrawlWorker(
             dao.completeIfRunning(jobId)
             return Result.success()
         }
-
-        // Only this worker may move RUNNING back to QUEUED. A pause/cancel
-        // arriving after the preceding read therefore remains authoritative.
         return if (dao.requeueIfRunning(jobId) > 0) Result.retry() else Result.success()
+    }
+
+    private suspend fun seedFromSitemaps(
+        jobId: String,
+        startUrl: String,
+        allowedHost: String,
+        maxPages: Int,
+        robotsPolicy: RobotsTxtPolicy,
+        fetcher: HttpPageFetcher,
+        dao: com.setusfera.app.data.CrawlJobDao
+    ) {
+        // A conventional sitemap is a low-cost fallback when robots.txt has no declaration.
+        val declared = robotsPolicy.sitemapUrls.ifEmpty {
+            listOf(URI(startUrl).resolve("/sitemap.xml").toString())
+        }
+        val pendingSitemaps = ArrayDeque(declared.take(MAX_SITEMAP_DOCUMENTS))
+        val visitedSitemaps = mutableSetOf<String>()
+        while (pendingSitemaps.isNotEmpty() && visitedSitemaps.size < MAX_SITEMAP_DOCUMENTS) {
+            val sitemapUrl = pendingSitemaps.removeFirst()
+            if (!visitedSitemaps.add(sitemapUrl)) continue
+            val currentJob = dao.getJob(jobId) ?: return
+            if (currentJob.status != CrawlJobStatus.RUNNING || isStopped) return
+            val document = runCatching {
+                val response = fetcher.fetch(sitemapUrl, allowedHost = allowedHost, allowXml = true)
+                SitemapParser.parse(response.html, startUrl, allowedHost, maxEntries = maxPages)
+            }.getOrNull() ?: continue
+
+            val remaining = (maxPages - dao.queueCount(jobId)).coerceAtLeast(0)
+            if (remaining > 0 && currentJob.maxDepth > 0) {
+                val candidates = CrawlPlanner.plan(
+                    baseUrl = startUrl, discoveredLinks = document.pageUrls, currentDepth = 0,
+                    maxDepth = currentJob.maxDepth, maxPages = remaining,
+                    alreadyQueued = dao.allQueuedUrls(jobId).toSet()
+                )
+                candidates.take(remaining).forEach { candidate ->
+                    dao.enqueue(CrawlQueueEntity(jobId = jobId, url = candidate.url, depth = candidate.depth))
+                }
+            }
+            document.childSitemapUrls.forEach { child ->
+                if (pendingSitemaps.size + visitedSitemaps.size < MAX_SITEMAP_DOCUMENTS) {
+                    pendingSitemaps.addLast(child)
+                }
+            }
+        }
     }
 
     companion object {
         const val KEY_JOB_ID = "crawl_job_id"
+        private const val MAX_SITEMAP_DOCUMENTS = 3
     }
 }

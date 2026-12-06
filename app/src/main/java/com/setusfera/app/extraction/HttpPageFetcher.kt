@@ -25,6 +25,11 @@ class HttpPageFetcher(
         repeat(maxRedirects + 1) { redirectCount ->
             if (Thread.currentThread().isInterrupted) throw InterruptedException("Fetch cancelled.")
             val uri = URI(current)
+            if (allowedHost != null) {
+                require(uri.host.equals(allowedHost, ignoreCase = true)) {
+                    "The request left the crawl's allowed host."
+                }
+            }
             val addresses = InetAddress.getAllByName(UrlPolicy.dnsLookupHost(uri))
             require(addresses.isNotEmpty() && addresses.all(UrlPolicy::isPublicAddress)) {
                 "The host resolves to a local or non-public network address."
