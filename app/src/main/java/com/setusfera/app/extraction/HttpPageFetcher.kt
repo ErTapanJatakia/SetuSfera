@@ -18,12 +18,17 @@ class HttpPageFetcher(
     private val connectTimeoutMs: Int = 12_000,
     private val readTimeoutMs: Int = 18_000,
     private val maxResponseBytes: Int = 2 * 1024 * 1024,
-    private val maxRedirects: Int = 5
+    private val maxRedirects: Int = 5,
+    private val minRedirectDelayMs: Long = 0L
 ) {
     fun fetch(rawUrl: String, allowedHost: String? = null, allowXml: Boolean = false): FetchedPage {
         var current = UrlPolicy.normalizeAndValidate(rawUrl).getOrThrow()
         repeat(maxRedirects + 1) { redirectCount ->
             if (Thread.currentThread().isInterrupted) throw InterruptedException("Fetch cancelled.")
+            if (redirectCount > 0 && minRedirectDelayMs > 0) {
+                Thread.sleep(minRedirectDelayMs.coerceIn(500L, 30_000L))
+                if (Thread.currentThread().isInterrupted) throw InterruptedException("Fetch cancelled.")
+            }
             val uri = URI(current)
             if (allowedHost != null) {
                 require(uri.host.equals(allowedHost, ignoreCase = true)) {

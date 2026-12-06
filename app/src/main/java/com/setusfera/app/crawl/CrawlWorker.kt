@@ -48,7 +48,7 @@ class CrawlWorker(
             return Result.failure()
         }
 
-        val fetcher = HttpPageFetcher()
+        val fetcher = HttpPageFetcher(minRedirectDelayMs = job.requestDelayMs)
         // Seed sitemaps once per crawl, not once per WorkManager batch/retry.
         // If interrupted before any sitemap URLs are queued, a later run may retry.
         if (job.maxDepth > 0 && job.maxPages > 1 && job.pagesVisited == 0 && dao.queueCount(jobId) <= 1) {
@@ -112,6 +112,10 @@ class CrawlWorker(
                     baseUrl = page.finalUrl, discoveredLinks = links, currentDepth = item.depth,
                     maxDepth = job.maxDepth, maxPages = remaining, alreadyQueued = existing
                 ).take(remaining)
+                if (isStopped || dao.getJob(jobId)?.status != CrawlJobStatus.RUNNING) {
+                    releasePending(dao, item.id)
+                    return Result.success()
+                }
                 candidates.forEach { candidate ->
                     if (dao.enqueue(CrawlQueueEntity(jobId = jobId, url = candidate.url, depth = candidate.depth)) != -1L) {
                         existing += candidate.url
@@ -239,6 +243,8 @@ class CrawlWorker(
                 SitemapParser.parse(response.html, startUrl, allowedHost, maxEntries = maxPages)
             }.getOrNull() ?: continue
 
+            val afterFetchJob = dao.getJob(jobId) ?: return
+            if (isStopped || afterFetchJob.status != CrawlJobStatus.RUNNING) return
             val remaining = (maxPages - dao.queueCount(jobId)).coerceAtLeast(0)
             if (remaining > 0 && currentJob.maxDepth > 0) {
                 val candidates = CrawlPlanner.plan(
