@@ -145,3 +145,41 @@ No third-party dependency is approved by this plan. Library selection must verif
 ## 9. User input / action
 
 **None required at this stage.** The user will be contacted only when a decision cannot safely be made from the repository evidence (for example, signing credentials, final branding approval, or a RuStore account action). Physical acceptance is deferred until the integrated release candidate is ready.
+
+
+## 10. Latest audit and architecture update — 2026-12-06
+
+### Provenance finding
+
+The existing documentation has a strong technical/content match with the upstream Scrapling project (D4Vinci/Scrapling), including `StealthyFetcher`, `ProxyRotator`, `CrawlSpider`, MCP documentation and changelog structure. The upstream repository's root license is BSD 3-Clause. This is a material provenance concern for the requested All Rights Reserved policy.
+
+**Migration decision:** use a clean-room Android implementation from high-level feature requirements. Preserve existing source material in Git for traceability, but do not ship or copy upstream-derived prose, code examples, sponsor copy, branding or assets into the Android APK. All Rights Reserved applies only to original SetuSfera work; any third-party material retained must satisfy its own license and attribution obligations. See `PROVENANCE_AND_LICENSE_REVIEW.md`.
+
+### Architecture decisions
+
+The proposed architecture is now recorded in `ANDROID_ARCHITECTURE_DECISIONS.md`: Kotlin, Compose, on-device Room storage, native HTTP plus WebView engines, jsoup parsing, WorkManager-backed durable jobs, and Storage Access Framework exports. WebView is treated as an untrusted-content boundary; no privileged JavaScript bridge will be exposed to arbitrary remote pages.
+
+### Dependency validation
+
+A candidate register is recorded in `ANDROID_DEPENDENCY_REGISTER.md`. Current stable candidates include AGP 9.5.3, Compose BOM 2026.11.01, Room 2.8.5, WorkManager 2.12.0 and jsoup 1.24.1. These are not yet a locked dependency graph; Gradle/JDK/Kotlin/KSP compatibility must be checked before scaffold pinning.
+
+### Updated phase status
+
+- Phase 0 — recovery and baseline protection: complete.
+- Phase 1 — repository/content/provenance audit: in progress; upstream origin and BSD license concern identified; full 442-file content and asset audit remains.
+- Phase 2 — feature/Android feasibility: substantially mapped; remaining feature-specific validation and acceptance criteria.
+- Phase 3 — architecture/dependency validation: in progress; ADR and candidate register drafted; toolchain lock pending.
+- Phase 4 — native Android foundation: pending.
+- Phase 5 — scraping and extraction engine: pending.
+- Phase 6 — crawler, persistence and export: pending.
+- Phase 7 — hardening and RuStore release: pending.
+
+### Next implementation batch
+
+1. Complete provenance scan of all documentation, locale pages, templates and assets.
+2. Verify AGP/Gradle/JDK/Kotlin/KSP and RuStore target SDK compatibility.
+3. Create the initial Android Gradle foundation additively on this branch.
+4. Implement the app shell, en-IN/ru-RU resources, navigation, domain models and local persistence.
+5. Add a clean-room HTTP/parser slice with tests before starting crawler orchestration.
+
+**User action required:** none for this batch. A final application ID/package namespace and signing credentials will be needed before release signing; a provisional namespace can be used during development and changed before the first signed production release.
