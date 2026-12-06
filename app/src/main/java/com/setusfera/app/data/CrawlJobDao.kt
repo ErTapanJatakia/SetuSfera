@@ -103,6 +103,53 @@ interface CrawlJobDao {
     @Query("UPDATE crawl_jobs SET status = :status, updatedAt = :updatedAt WHERE jobId = :jobId")
     suspend fun updateStatus(jobId: String, status: String, updatedAt: Long = System.currentTimeMillis())
 
+    /**
+     * Worker-owned transitions are conditional so a stale worker cannot
+     * overwrite a user pause or cancellation with RUNNING/QUEUED/COMPLETED.
+     */
+    @Query("""
+        UPDATE crawl_jobs SET status = 'RUNNING', updatedAt = :updatedAt
+        WHERE jobId = :jobId AND status IN ('QUEUED', 'RUNNING')
+    """)
+    suspend fun startIfRunnable(jobId: String, updatedAt: Long = System.currentTimeMillis()): Int
+
+    @Query("""
+        UPDATE crawl_jobs SET status = 'QUEUED', updatedAt = :updatedAt
+        WHERE jobId = :jobId AND status = 'RUNNING'
+    """)
+    suspend fun requeueIfRunning(jobId: String, updatedAt: Long = System.currentTimeMillis()): Int
+
+    @Query("""
+        UPDATE crawl_jobs SET status = 'COMPLETED', updatedAt = :updatedAt
+        WHERE jobId = :jobId AND status = 'RUNNING'
+    """)
+    suspend fun completeIfRunning(jobId: String, updatedAt: Long = System.currentTimeMillis()): Int
+
+    @Query("""
+        UPDATE crawl_jobs SET status = 'FAILED', updatedAt = :updatedAt
+        WHERE jobId = :jobId AND status = 'RUNNING'
+    """)
+    suspend fun failIfRunning(jobId: String, updatedAt: Long = System.currentTimeMillis()): Int
+
+    /** User transitions also use compare-and-set semantics. */
+    @Query("""
+        UPDATE crawl_jobs SET status = 'PAUSED', updatedAt = :updatedAt
+        WHERE jobId = :jobId AND status IN ('QUEUED', 'RUNNING')
+    """)
+    suspend fun pauseIfActive(jobId: String, updatedAt: Long = System.currentTimeMillis()): Int
+
+    @Query("""
+        UPDATE crawl_jobs SET status = 'CANCELLED', updatedAt = :updatedAt
+        WHERE jobId = :jobId AND status NOT IN ('COMPLETED', 'CANCELLED')
+    """)
+    suspend fun cancelUnlessTerminal(jobId: String, updatedAt: Long = System.currentTimeMillis()): Int
+
+    @Query("""
+        UPDATE crawl_jobs SET status = 'QUEUED', updatedAt = :updatedAt
+        WHERE jobId = :jobId AND status IN ('PAUSED', 'FAILED', 'QUEUED')
+    """)
+    suspend fun queueForResume(jobId: String, updatedAt: Long = System.currentTimeMillis()): Int
+
     @Query("UPDATE crawl_queue SET status = 'PENDING', completedAt = NULL WHERE jobId = :jobId AND status = 'IN_PROGRESS'")
     suspend fun recoverInProgress(jobId: String): Int
 

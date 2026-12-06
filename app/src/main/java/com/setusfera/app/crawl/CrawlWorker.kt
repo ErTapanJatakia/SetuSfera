@@ -30,34 +30,23 @@ class CrawlWorker(
         val dao = SetuSferaDatabase.get(applicationContext).crawlJobDao()
         var job = dao.getJob(jobId) ?: return Result.failure()
 
-        if (job.status == CrawlJobStatus.CANCELLED ||
-            job.status == CrawlJobStatus.PAUSED ||
-            job.status == CrawlJobStatus.COMPLETED) return Result.success()
-
+        // Compare-and-set prevents a delayed worker from reviving a paused or
+        // cancelled job. QUEUED and RUNNING are accepted for normal retries.
+        if (dao.startIfRunnable(jobId) == 0) return Result.success()
         dao.recoverInProgress(jobId)
-        dao.updateStatus(jobId, CrawlJobStatus.RUNNING)
         job = dao.getJob(jobId) ?: return Result.failure()
+        if (job.status != CrawlJobStatus.RUNNING) return Result.success()
 
         val robotsPolicy = try {
             RobotsTxtPolicy.parse(RobotsTxtFetcher().fetch(job.startUrl))
         } catch (cancelled: CancellationException) {
-            val current = dao.getJob(jobId)
-            if (current?.status != CrawlJobStatus.PAUSED && current?.status != CrawlJobStatus.CANCELLED) {
-                dao.updateStatus(jobId, CrawlJobStatus.QUEUED)
-            }
+            dao.requeueIfRunning(jobId)
             return Result.success()
         } catch (interrupted: InterruptedException) {
-            val current = dao.getJob(jobId)
-            if (current?.status != CrawlJobStatus.PAUSED && current?.status != CrawlJobStatus.CANCELLED) {
-                dao.updateStatus(jobId, CrawlJobStatus.QUEUED)
-                return Result.retry()
-            }
-            return Result.success()
+            return if (dao.requeueIfRunning(jobId) > 0) Result.retry() else Result.success()
         } catch (_: Exception) {
             // Fail closed, but preserve the queue for an explicit retry/resume.
-            // Marking every pending URL BLOCKED would make a transient robots
-            // outage look like a successfully completed crawl.
-            dao.updateStatus(jobId, CrawlJobStatus.FAILED)
+            dao.failIfRunning(jobId)
             return Result.failure()
         }
 
@@ -67,21 +56,19 @@ class CrawlWorker(
 
         while (processed < batchLimit && !isStopped) {
             job = dao.getJob(jobId) ?: return Result.failure()
-            if (job.status == CrawlJobStatus.PAUSED || job.status == CrawlJobStatus.CANCELLED) {
-                return Result.success()
-            }
+            if (job.status != CrawlJobStatus.RUNNING) return Result.success()
             if (job.pagesVisited >= job.maxPages) {
-                dao.updateStatus(jobId, CrawlJobStatus.COMPLETED)
+                dao.completeIfRunning(jobId)
                 return Result.success()
             }
 
             val item = dao.nextPending(jobId) ?: break
             if (dao.markInProgress(item.id) == 0) continue
 
-            // Re-read after claiming the row to close the pause/cancel race
-            // between the earlier status check and the queue state transition.
+            // Re-read after claiming. If a user transition won the race,
+            // release the row back to PENDING without changing job state.
             job = dao.getJob(jobId) ?: return Result.failure()
-            if (job.status == CrawlJobStatus.PAUSED || job.status == CrawlJobStatus.CANCELLED || isStopped) {
+            if (job.status != CrawlJobStatus.RUNNING || isStopped) {
                 dao.finishQueueItem(
                     id = item.id,
                     status = CrawlQueueStatus.PENDING,
@@ -158,10 +145,7 @@ class CrawlWorker(
                     errorMessage = "Cancelled; queued for recovery.",
                     completedAt = null
                 )
-                val current = dao.getJob(jobId)
-                if (current?.status != CrawlJobStatus.PAUSED && current?.status != CrawlJobStatus.CANCELLED) {
-                    dao.updateStatus(jobId, CrawlJobStatus.QUEUED)
-                }
+                dao.requeueIfRunning(jobId)
                 return Result.success()
             } catch (interrupted: InterruptedException) {
                 dao.finishQueueItem(
@@ -173,12 +157,7 @@ class CrawlWorker(
                     errorMessage = "Interrupted; queued for recovery.",
                     completedAt = null
                 )
-                val current = dao.getJob(jobId)
-                if (current?.status != CrawlJobStatus.PAUSED && current?.status != CrawlJobStatus.CANCELLED) {
-                    dao.updateStatus(jobId, CrawlJobStatus.QUEUED)
-                    return Result.retry()
-                }
-                return Result.success()
+                return if (dao.requeueIfRunning(jobId) > 0) Result.retry() else Result.success()
             } catch (error: Exception) {
                 dao.finishQueueItemAndRecordVisit(
                     id = item.id,
@@ -199,14 +178,15 @@ class CrawlWorker(
         }
 
         job = dao.getJob(jobId) ?: return Result.failure()
-        if (job.status == CrawlJobStatus.PAUSED || job.status == CrawlJobStatus.CANCELLED) return Result.success()
+        if (job.status != CrawlJobStatus.RUNNING) return Result.success()
         if (job.pagesVisited >= job.maxPages || dao.pendingCount(jobId) == 0) {
-            dao.updateStatus(jobId, CrawlJobStatus.COMPLETED)
+            dao.completeIfRunning(jobId)
             return Result.success()
         }
 
-        dao.updateStatus(jobId, CrawlJobStatus.QUEUED)
-        return Result.retry()
+        // Only this worker may move RUNNING back to QUEUED. A pause/cancel
+        // arriving after the preceding read therefore remains authoritative.
+        return if (dao.requeueIfRunning(jobId) > 0) Result.retry() else Result.success()
     }
 
     companion object {

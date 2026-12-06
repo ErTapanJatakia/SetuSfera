@@ -39,4 +39,10 @@ class CrawlDataModelTest {
         assertTrue(CrawlJobStatus.FAILED != CrawlJobStatus.COMPLETED)
         assertTrue(CrawlJobStatus.FAILED != CrawlJobStatus.CANCELLED)
     }
+
+    @Test fun pauseAndCancellationAreDistinctTerminalIntentStates() {
+        assertTrue(CrawlJobStatus.PAUSED != CrawlJobStatus.CANCELLED)
+        assertTrue(CrawlJobStatus.PAUSED != CrawlJobStatus.COMPLETED)
+        assertTrue(CrawlJobStatus.CANCELLED != CrawlJobStatus.COMPLETED)
+    }
 }

@@ -46,21 +46,19 @@ object CrawlWorkManager {
     }
 
     suspend fun pause(context: Context, database: SetuSferaDatabase, jobId: String) {
-        database.crawlJobDao().updateStatus(jobId, CrawlJobStatus.PAUSED)
+        database.crawlJobDao().pauseIfActive(jobId)
         WorkManager.getInstance(context).cancelUniqueWork(workName(jobId))
     }
 
     suspend fun resume(context: Context, database: SetuSferaDatabase, jobId: String) {
         val dao = database.crawlJobDao()
-        val job = dao.getJob(jobId) ?: return
-        if (job.status == CrawlJobStatus.COMPLETED || job.status == CrawlJobStatus.CANCELLED) return
+        if (dao.queueForResume(jobId) == 0) return
         dao.recoverInProgress(jobId)
-        dao.updateStatus(jobId, CrawlJobStatus.QUEUED)
         enqueue(context, jobId, ExistingWorkPolicy.REPLACE)
     }
 
     suspend fun cancel(context: Context, database: SetuSferaDatabase, jobId: String) {
-        database.crawlJobDao().updateStatus(jobId, CrawlJobStatus.CANCELLED)
+        database.crawlJobDao().cancelUnlessTerminal(jobId)
         WorkManager.getInstance(context).cancelUniqueWork(workName(jobId))
     }
 
