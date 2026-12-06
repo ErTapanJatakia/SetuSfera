@@ -42,7 +42,7 @@ No Android manifest, Gradle build, Kotlin/Java application source, or APK build 
 | Cookies and sessions | Per-profile cookie jar / WebView profile controls | Medium; isolation and user-visible controls required |
 | robots.txt | Parser/cache and policy enforcement before scheduling requests | Rule evaluator and network retrieval integrated; retrieval failure blocks crawling |
 | Sitemap/XML/CSV feeds | Native XML/CSV readers and feed discovery | High |
-| JSON/JSONL/CSV/XML export | Local file export via Android Storage Access Framework | Current and full history exports implemented |
+| JSON/JSONL/CSV/XML export | Local file export via Android Storage Access Framework | Current and full history exports implemented; crawl JSON/CSV exports implemented |
 | Response cache and replay | Bounded local cache with clear retention controls | High |
 | Crawl statistics and progress | Local job events and progress dashboard | Job counters and live Room-backed job list integrated |
 | RAG-ready Markdown | Sanitized local HTML-to-Markdown conversion and file export | Medium-high |
@@ -89,7 +89,7 @@ No Android manifest, Gradle build, Kotlin/Java application source, or APK build 
 | 5 | Static fetching and extraction | Implemented; CI verified | URL policy, bounded HTTP fetcher, CSS text/attribute/regex extraction and tests |
 | 6 | Local persistence, profiles and exports | Implemented; CI verified | Room history, selector profiles, structured profile persistence and JSON/JSONL/CSV/XML exports |
 | 7 | Structured extraction | Implemented; CI verified | Multi-field CSS extraction engine, UI, profile persistence, history and export support |
-| 8 | Dynamic rendering and crawler | In progress | WorkManager batch execution, robots retrieval/enforcement, same-host redirect controls, bounded queue, pause/resume/cancel UI and link-result persistence implemented; WebView and process-death validation remain |
+| 8 | Dynamic rendering and crawler | In progress | WorkManager batch execution, robots retrieval/enforcement, same-host redirect controls, bounded queue, pause/resume/cancel UI and crawl result exports implemented; WebView and process-death validation remain |
 | 9 | Security hardening and RuStore release | Pending | SSRF/DNS hardening, dependency/license audit, privacy review, phone/tablet tests, signed APK and RuStore package |
 
 ## 7. Release gates
@@ -97,7 +97,7 @@ No Android manifest, Gradle build, Kotlin/Java application source, or APK build 
 - [ ] Complete file-level preservation/migration register.
 - [ ] Review all retained source material before any app-facing reuse.
 - [ ] Complete resolved dependency/SBOM and license review.
-- [x] Native Android debug build and JVM unit tests pass on the development branch.
+- [x] Native Android debug build and JVM unit tests pass on the development branch (Run #51).
 - [ ] en-IN and ru-RU UI complete.
 - [ ] Phone and tablet responsive validation.
 - [ ] Static HTTP, dynamic WebView, parsing, selector, crawler, checkpoint and export tests pass.
@@ -110,12 +110,11 @@ No Android manifest, Gradle build, Kotlin/Java application source, or APK build 
 
 ## 8. Next integrated implementation batch
 
-1. Implement WorkManager-backed crawler execution over the persisted Room queue, including crash recovery and job lifecycle controls.
-2. Integrate robots.txt retrieval and fail-closed policy enforcement before every crawl request.
-3. Add per-host request pacing, page/depth caps, canonical deduplication and progress/result persistence.
-4. Add a crawler UI for start, progress, pause/resume, cancel and job history.
-5. Implement isolated WebView rendering with explicit user opt-in, strict URL/navigation controls and no privileged JavaScript bridge.
-6. Continue the legacy documentation audit, dependency license review and DNS-rebinding/network hardening.
+1. Implement isolated WebView rendering with explicit user opt-in, strict URL/navigation controls and no privileged JavaScript bridge.
+2. Add robust crawl lifecycle/recovery tests, including process interruption, robots failure, and failed-page accounting.
+3. Harden network resolution against DNS rebinding using a client with controlled DNS and pinned resolved addresses.
+4. Continue the legacy documentation audit, resolved dependency license review and privacy/export hardening.
+5. Complete en-IN/ru-RU coverage and responsive phone/tablet checks.
 
 ## 9. User input and action
 

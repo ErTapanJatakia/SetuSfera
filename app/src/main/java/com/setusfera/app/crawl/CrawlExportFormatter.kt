@@ -67,6 +67,14 @@ object CrawlExportFormatter {
         append('"')
     }
 
-    private fun csvCell(value: String): String =
-        "\"" + value.replace("\"", "\"\"") + "\""
+    /**
+     * Quote every cell and neutralize spreadsheet formula prefixes in untrusted text.
+     * This keeps exported crawl content from executing as a formula when opened in a
+     * spreadsheet application.
+     */
+    private fun csvCell(value: String): String {
+        val firstMeaningful = value.firstOrNull { !it.isWhitespace() }
+        val safeValue = if (firstMeaningful in setOf('=', '+', '-', '@')) "'$value" else value
+        return "\"" + safeValue.replace("\"", "\"\"") + "\""
+    }
 }
