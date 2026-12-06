@@ -45,6 +45,8 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.setusfera.app.crawl.CrawlWorkManager
+import com.setusfera.app.data.CrawlJobStatus
 import com.setusfera.app.data.ExtractionRunEntity
 import com.setusfera.app.data.SelectorProfileEntity
 import com.setusfera.app.data.SetuSferaDatabase
@@ -109,6 +111,7 @@ private fun SetuSferaApp() {
         when (selectedDestination) {
             0 -> HomeScreen(Modifier.fillMaxSize().padding(padding))
             1 -> ExtractionScreen(Modifier.fillMaxSize().padding(padding), database)
+            2 -> CrawlScreen(Modifier.fillMaxSize().padding(padding), database)
             3 -> DataScreen(Modifier.fillMaxSize().padding(padding), database)
             else -> ModuleScreen(stringResource(destination.title), stringResource(destination.description),
                 Modifier.fillMaxSize().padding(padding))
@@ -354,6 +357,113 @@ private fun ExtractionScreen(modifier: Modifier = Modifier, database: SetuSferaD
         }
         Text(stringResource(R.string.extract_local_notice), style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
+}
+
+
+@Composable
+private fun CrawlScreen(modifier: Modifier = Modifier, database: SetuSferaDatabase) {
+    var startUrl by rememberSaveable { mutableStateOf("") }
+    var maxDepth by rememberSaveable { mutableStateOf("2") }
+    var maxPages by rememberSaveable { mutableStateOf("50") }
+    var delayMs by rememberSaveable { mutableStateOf("1500") }
+    var message by remember { mutableStateOf<String?>(null) }
+    var creating by remember { mutableStateOf(false) }
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val jobs by database.crawlJobDao().observeJobs().collectAsState(initial = emptyList())
+
+    Column(
+        modifier.verticalScroll(rememberScrollState()).padding(20.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        Text(stringResource(R.string.crawl_title), style = MaterialTheme.typography.headlineMedium)
+        Text(stringResource(R.string.crawl_setup_intro), style = MaterialTheme.typography.bodyMedium)
+        OutlinedTextField(
+            value = startUrl, onValueChange = { startUrl = it },
+            modifier = Modifier.fillMaxWidth(), singleLine = true,
+            label = { Text(stringResource(R.string.crawl_start_url)) },
+            placeholder = { Text("https://example.com") }
+        )
+        OutlinedTextField(
+            value = maxDepth, onValueChange = { maxDepth = it.filter(Char::isDigit).take(2) },
+            modifier = Modifier.fillMaxWidth(), singleLine = true,
+            label = { Text(stringResource(R.string.crawl_max_depth)) }
+        )
+        OutlinedTextField(
+            value = maxPages, onValueChange = { maxPages = it.filter(Char::isDigit).take(3) },
+            modifier = Modifier.fillMaxWidth(), singleLine = true,
+            label = { Text(stringResource(R.string.crawl_max_pages)) }
+        )
+        OutlinedTextField(
+            value = delayMs, onValueChange = { delayMs = it.filter(Char::isDigit).take(5) },
+            modifier = Modifier.fillMaxWidth(), singleLine = true,
+            label = { Text(stringResource(R.string.crawl_delay)) }
+        )
+        Button(
+            onClick = {
+                creating = true
+                message = null
+                scope.launch {
+                    runCatching {
+                        CrawlWorkManager.createAndStart(
+                            context = context,
+                            database = database,
+                            startUrl = startUrl,
+                            maxDepth = maxDepth.toInt(),
+                            maxPages = maxPages.toInt(),
+                            requestDelayMs = delayMs.toLong()
+                        )
+                    }.onSuccess { message = context.getString(R.string.crawl_created) }
+                        .onFailure { message = it.message ?: context.getString(R.string.crawl_create_failed) }
+                    creating = false
+                }
+            },
+            enabled = !creating && startUrl.isNotBlank() &&
+                (maxDepth.toIntOrNull()?.let { it in 0..10 } == true) &&
+                (maxPages.toIntOrNull()?.let { it in 1..500 } == true) &&
+                (delayMs.toLongOrNull()?.let { it in 500L..30_000L } == true),
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            if (creating) CircularProgressIndicator() else Text(stringResource(R.string.crawl_start))
+        }
+        Text(stringResource(R.string.crawl_safety_notice), style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant)
+        message?.let { Text(it, style = MaterialTheme.typography.bodyMedium) }
+        Text(stringResource(R.string.crawl_jobs_title), style = MaterialTheme.typography.titleLarge)
+        if (jobs.isEmpty()) {
+            Text(stringResource(R.string.crawl_jobs_empty), style = MaterialTheme.typography.bodyMedium)
+        } else {
+            jobs.forEach { job ->
+                Card(Modifier.fillMaxWidth()) {
+                    Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Text(job.startUrl, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
+                        Text("${job.status} · ${job.pagesVisited}/${job.maxPages} · ${job.pagesFailed} failed",
+                            style = MaterialTheme.typography.bodyMedium)
+                        Text("Depth ${job.maxDepth} · delay ${job.requestDelayMs} ms · ${job.allowedHost}",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        androidx.compose.foundation.layout.Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            if (job.status == CrawlJobStatus.QUEUED || job.status == CrawlJobStatus.RUNNING) {
+                                TextButton(onClick = {
+                                    scope.launch { CrawlWorkManager.pause(context, database, job.jobId) }
+                                }) { Text(stringResource(R.string.crawl_pause)) }
+                            }
+                            if (job.status == CrawlJobStatus.PAUSED || job.status == CrawlJobStatus.FAILED) {
+                                TextButton(onClick = {
+                                    scope.launch { CrawlWorkManager.resume(context, database, job.jobId) }
+                                }) { Text(stringResource(R.string.crawl_resume)) }
+                            }
+                            if (job.status != CrawlJobStatus.COMPLETED && job.status != CrawlJobStatus.CANCELLED) {
+                                TextButton(onClick = {
+                                    scope.launch { CrawlWorkManager.cancel(context, database, job.jobId) }
+                                }) { Text(stringResource(R.string.crawl_cancel)) }
+                            }
+                        }
+                    }
+                }
+            }
+        }
     }
 }
 

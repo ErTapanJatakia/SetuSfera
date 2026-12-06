@@ -51,4 +51,19 @@
     <string name="profile_delete">Delete</string>
     <string name="history_saved_count">%1$d saved extraction(s)</string>
     <string name="history_export_title">Export complete history</string>
+
+    <string name="crawl_setup_intro">Create a bounded crawl for a public website you are authorized to access. Jobs are stored locally and executed in the background.</string>
+    <string name="crawl_start_url">Start URL</string>
+    <string name="crawl_max_depth">Maximum link depth (0–10)</string>
+    <string name="crawl_max_pages">Maximum pages (1–500)</string>
+    <string name="crawl_delay">Delay between requests in milliseconds (500–30000)</string>
+    <string name="crawl_start">Create and start crawl</string>
+    <string name="crawl_created">Crawl job created and queued.</string>
+    <string name="crawl_create_failed">Could not create the crawl job.</string>
+    <string name="crawl_safety_notice">Same-host only. robots.txt is retrieved before pages are fetched; retrieval failure blocks the crawl. Private/local addresses and cross-host redirects are blocked. The page cap and per-request delay are enforced.</string>
+    <string name="crawl_jobs_title">Crawl jobs</string>
+    <string name="crawl_jobs_empty">No crawl jobs yet.</string>
+    <string name="crawl_pause">Pause</string>
+    <string name="crawl_resume">Resume</string>
+    <string name="crawl_cancel">Cancel</string>
 </resources>

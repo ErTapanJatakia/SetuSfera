@@ -20,7 +20,7 @@ class HttpPageFetcher(
     private val maxResponseBytes: Int = 2 * 1024 * 1024,
     private val maxRedirects: Int = 5
 ) {
-    fun fetch(rawUrl: String): FetchedPage {
+    fun fetch(rawUrl: String, allowedHost: String? = null): FetchedPage {
         var current = UrlPolicy.normalizeAndValidate(rawUrl).getOrThrow()
         repeat(maxRedirects + 1) { redirectCount ->
             if (Thread.currentThread().isInterrupted) throw InterruptedException("Fetch cancelled.")
@@ -46,6 +46,12 @@ class HttpPageFetcher(
                         ?: error("The server returned a redirect without a destination.")
                     require(redirectCount < maxRedirects) { "The page exceeded the redirect limit." }
                     current = UrlPolicy.normalizeAndValidate(uri.resolve(location).toString()).getOrThrow()
+                    if (allowedHost != null) {
+                        val redirectHost = URI(current).host
+                        require(redirectHost.equals(allowedHost, ignoreCase = true)) {
+                            "The redirect left the crawl's allowed host."
+                        }
+                    }
                     return@repeat
                 }
                 require(status in 200..299) { "The server returned HTTP $status." }

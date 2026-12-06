@@ -51,4 +51,19 @@
     <string name="profile_delete">Удалить</string>
     <string name="history_saved_count">Сохранено извлечений: %1$d</string>
     <string name="history_export_title">Экспорт всей истории</string>
+
+    <string name="crawl_setup_intro">Создайте ограниченное задание обхода общедоступного сайта, к которому у вас есть разрешённый доступ. Задания хранятся локально и выполняются в фоновом режиме.</string>
+    <string name="crawl_start_url">Начальный URL</string>
+    <string name="crawl_max_depth">Максимальная глубина ссылок (0–10)</string>
+    <string name="crawl_max_pages">Максимум страниц (1–500)</string>
+    <string name="crawl_delay">Задержка между запросами в миллисекундах (500–30000)</string>
+    <string name="crawl_start">Создать и запустить обход</string>
+    <string name="crawl_created">Задание обхода создано и поставлено в очередь.</string>
+    <string name="crawl_create_failed">Не удалось создать задание обхода.</string>
+    <string name="crawl_safety_notice">Только в пределах одного домена. robots.txt загружается до страниц; ошибка загрузки блокирует обход. Локальные/частные адреса и перенаправления на другие домены блокируются. Ограничения страниц и задержка запросов соблюдаются.</string>
+    <string name="crawl_jobs_title">Задания обхода</string>
+    <string name="crawl_jobs_empty">Заданий обхода пока нет.</string>
+    <string name="crawl_pause">Пауза</string>
+    <string name="crawl_resume">Продолжить</string>
+    <string name="crawl_cancel">Отменить</string>
 </resources>

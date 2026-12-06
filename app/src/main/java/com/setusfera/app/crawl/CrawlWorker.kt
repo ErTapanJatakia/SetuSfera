@@ -9,6 +9,7 @@ import com.setusfera.app.data.CrawlQueueStatus
 import com.setusfera.app.data.SetuSferaDatabase
 import com.setusfera.app.extraction.HtmlExtractor
 import com.setusfera.app.extraction.HttpPageFetcher
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
 import org.json.JSONArray
 import org.jsoup.Jsoup
@@ -41,8 +42,12 @@ class CrawlWorker(
         val robotsPolicy = try {
             RobotsTxtPolicy.parse(RobotsTxtFetcher().fetch(job.startUrl))
         } catch (cancelled: InterruptedException) {
-            dao.updateStatus(jobId, CrawlJobStatus.QUEUED)
-            return Result.retry()
+            val current = dao.getJob(jobId)
+            if (current?.status != CrawlJobStatus.PAUSED && current?.status != CrawlJobStatus.CANCELLED) {
+                dao.updateStatus(jobId, CrawlJobStatus.QUEUED)
+                return Result.retry()
+            }
+            return Result.success()
         } catch (_: Exception) {
             RobotsTxtPolicy.denyAll()
         }
@@ -83,13 +88,13 @@ class CrawlWorker(
             }
 
             try {
-                val page = fetcher.fetch(item.url)
+                val page = fetcher.fetch(item.url, allowedHost = job.allowedHost)
                 val document = Jsoup.parse(page.html, page.finalUrl)
                 val title = HtmlExtractor.pageTitle(page.html)
                 val links = document.select("a[href]").map { it.attr("abs:href") }
                     .filter { it.isNotBlank() }
                 val existing = dao.allQueuedUrls(jobId).toSet()
-                val remaining = (job.maxPages - job.pagesVisited - 1).coerceAtLeast(0)
+                val remaining = (job.maxPages - dao.queueCount(jobId)).coerceAtLeast(0)
                 val candidates = CrawlPlanner.plan(
                     baseUrl = page.finalUrl,
                     discoveredLinks = links,
@@ -117,6 +122,20 @@ class CrawlWorker(
                     extractedLinksJson = JSONArray(candidates.map { it.url }).toString()
                 )
                 dao.recordVisit(jobId, failed = 0)
+            } catch (cancelled: CancellationException) {
+                dao.finishQueueItem(
+                    id = item.id,
+                    status = CrawlQueueStatus.PENDING,
+                    httpStatus = null,
+                    pageTitle = null,
+                    linksDiscovered = 0,
+                    errorMessage = "Cancelled; queued for recovery."
+                )
+                val current = dao.getJob(jobId)
+                if (current?.status != CrawlJobStatus.PAUSED && current?.status != CrawlJobStatus.CANCELLED) {
+                    dao.updateStatus(jobId, CrawlJobStatus.QUEUED)
+                }
+                return Result.success()
             } catch (cancelled: InterruptedException) {
                 dao.finishQueueItem(
                     id = item.id,
@@ -126,8 +145,12 @@ class CrawlWorker(
                     linksDiscovered = 0,
                     errorMessage = "Interrupted; queued for recovery."
                 )
-                dao.updateStatus(jobId, CrawlJobStatus.QUEUED)
-                return Result.retry()
+                val current = dao.getJob(jobId)
+                if (current?.status != CrawlJobStatus.PAUSED && current?.status != CrawlJobStatus.CANCELLED) {
+                    dao.updateStatus(jobId, CrawlJobStatus.QUEUED)
+                    return Result.retry()
+                }
+                return Result.success()
             } catch (error: Exception) {
                 dao.finishQueueItem(
                     id = item.id,
