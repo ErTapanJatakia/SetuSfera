@@ -11,6 +11,7 @@ class FeedParserTest {
               <link rel="alternate" type="application/rss+xml" href="/feed.xml">
               <link rel="alternate" type="application/atom+xml" href="https://example.org/atom.xml">
               <link rel="alternate" type="application/rss+xml" href="https://other.example/feed.xml">
+              <link rel="alternate" type="application/feed+json" href="/feed.json">
               <link rel="stylesheet" href="/style.css">
             </head></html>
         """.trimIndent()
@@ -35,6 +36,7 @@ class FeedParserTest {
             <feed xmlns="http://www.w3.org/2005/Atom">
               <entry><link href="/story/3" rel="alternate"/></entry>
               <entry><link href="https://other.example/story/4"/></entry>
+              <entry><link href="/feed.xml" rel="self"/></entry>
             </feed>
         """.trimIndent()
         assertEquals(

@@ -48,8 +48,13 @@ class CrawlWorker(
         }
 
         val fetcher = HttpPageFetcher()
-        if (job.maxDepth > 0) {
-            seedFromSitemaps(jobId, job.startUrl, job.allowedHost, job.maxPages, robotsPolicy, fetcher, dao)
+        // Seed sitemaps once per crawl, not once per WorkManager batch/retry.
+        // If interrupted before any sitemap URLs are queued, a later run may retry.
+        if (job.maxDepth > 0 && job.pagesVisited == 0 && dao.queueCount(jobId) <= 1) {
+            seedFromSitemaps(
+                jobId, job.startUrl, job.allowedHost, job.maxPages,
+                job.requestDelayMs, robotsPolicy, fetcher, dao
+            )
         }
 
         val batchLimit = 8
@@ -123,6 +128,8 @@ class CrawlWorker(
                         }.getOrDefault("/")
                         if (!robotsPolicy.allows(feedPath)) continue
                         feedFetches++
+                        delay(job.requestDelayMs.coerceIn(500L, 30_000L))
+                        if (isStopped) break
                         val feedEntries = runCatching {
                             fetcher.fetch(feedUrl, allowedHost = job.allowedHost, allowXml = true)
                                 .let { FeedParser.parse(it.html, feedUrl, job.allowedHost, maxEntries = job.maxPages) }
@@ -188,6 +195,7 @@ class CrawlWorker(
         startUrl: String,
         allowedHost: String,
         maxPages: Int,
+        requestDelayMs: Long,
         robotsPolicy: RobotsTxtPolicy,
         fetcher: HttpPageFetcher,
         dao: com.setusfera.app.data.CrawlJobDao
@@ -203,6 +211,8 @@ class CrawlWorker(
             if (!visitedSitemaps.add(sitemapUrl)) continue
             val currentJob = dao.getJob(jobId) ?: return
             if (currentJob.status != CrawlJobStatus.RUNNING || isStopped) return
+            delay(requestDelayMs.coerceIn(500L, 30_000L))
+            if (isStopped) return
             val document = runCatching {
                 val response = fetcher.fetch(sitemapUrl, allowedHost = allowedHost, allowXml = true)
                 SitemapParser.parse(response.html, startUrl, allowedHost, maxEntries = maxPages)

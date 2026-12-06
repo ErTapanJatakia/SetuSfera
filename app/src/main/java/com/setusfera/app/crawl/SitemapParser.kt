@@ -27,7 +27,7 @@ object SitemapParser {
         require(xml.length <= MAX_DOCUMENT_CHARS) { "The sitemap exceeds the 2 MiB document limit." }
         require(maxEntries in 1..500) { "Sitemap entry limit must be between 1 and 500." }
         val base = URI(UrlPolicy.normalizeAndValidate(baseUrl).getOrThrow())
-        val host = allowedHost.lowercase(Locale.ROOT)
+        val host = canonicalHost(allowedHost)
         val document = Jsoup.parse(xml, base.toString(), Parser.xmlParser())
         val pageUrls = linkedSetOf<String>()
         val childSitemaps = linkedSetOf<String>()
@@ -36,7 +36,7 @@ object SitemapParser {
             val resolved = base.resolve(raw.trim()).normalize().toString()
             val normalized = UrlPolicy.normalizeAndValidate(resolved).getOrThrow()
             val uri = URI(normalized)
-            if (!uri.host.equals(host, ignoreCase = true)) return@runCatching null
+            if (canonicalHost(uri.host.orEmpty()) != host) return@runCatching null
             URI(uri.scheme, uri.rawAuthority, uri.rawPath.ifBlank { "/" }, uri.rawQuery, null)
                 .normalize().toASCIIString()
         }.getOrNull()
@@ -54,4 +54,7 @@ object SitemapParser {
             }
         return SitemapDocument(pageUrls.toList(), childSitemaps.toList())
     }
+
+    private fun canonicalHost(value: String): String =
+        value.trim().removePrefix("[").removeSuffix("]").trimEnd('.').lowercase(Locale.ROOT)
 }

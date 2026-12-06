@@ -20,7 +20,7 @@ object FeedParser {
         return Jsoup.parse(html, base.toString()).select("link[rel~=(?i)alternate][href]")
             .filter { link ->
                 val type = link.attr("type").substringBefore(';').trim().lowercase(Locale.ROOT)
-                type in setOf("application/rss+xml", "application/atom+xml", "application/feed+json")
+                type == "application/rss+xml" || type == "application/atom+xml"
             }
             .mapNotNull { link -> safeSameHost(link.attr("abs:href"), allowedHost) }
             .distinct()
@@ -35,6 +35,14 @@ object FeedParser {
         val candidates = linkedSetOf<String>()
 
         document.select("item > link, entry > link[href], entry > link:not([href])")
+            .asSequence()
+            .filter { element ->
+                // Atom links without rel are alternate links; ignore self, enclosure,
+                // related and other link relations rather than crawling feed metadata.
+                !element.hasAttr("href") ||
+                    element.attr("rel").isBlank() ||
+                    element.attr("rel").equals("alternate", ignoreCase = true)
+            }
             .take(maxEntries)
             .forEach { element ->
                 val raw = if (element.hasAttr("href")) element.attr("href") else element.text()
