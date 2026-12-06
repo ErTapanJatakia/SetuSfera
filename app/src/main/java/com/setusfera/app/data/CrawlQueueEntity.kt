@@ -1,5 +1,6 @@
 package com.setusfera.app.data
 
+import androidx.room.ColumnInfo
 import androidx.room.Entity
 import androidx.room.ForeignKey
 import androidx.room.Index
@@ -30,6 +31,7 @@ data class CrawlQueueEntity(
     val pageTitle: String? = null,
     val linksDiscovered: Int = 0,
     val errorMessage: String? = null,
+    @ColumnInfo(defaultValue = "'[]'") val extractedLinksJson: String = "[]",
     val createdAt: Long = System.currentTimeMillis(),
     val completedAt: Long? = null
 )

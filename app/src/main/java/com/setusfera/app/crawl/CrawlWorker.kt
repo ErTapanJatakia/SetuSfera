@@ -1,0 +1,163 @@
+package com.setusfera.app.crawl
+
+import android.content.Context
+import androidx.work.CoroutineWorker
+import androidx.work.WorkerParameters
+import com.setusfera.app.data.CrawlJobStatus
+import com.setusfera.app.data.CrawlQueueEntity
+import com.setusfera.app.data.CrawlQueueStatus
+import com.setusfera.app.data.SetuSferaDatabase
+import com.setusfera.app.extraction.HtmlExtractor
+import com.setusfera.app.extraction.HttpPageFetcher
+import kotlinx.coroutines.delay
+import org.json.JSONArray
+import org.jsoup.Jsoup
+import java.net.URI
+import java.util.concurrent.TimeUnit
+
+/**
+ * Single-host, robots-aware crawl worker.
+ * Each invocation processes a bounded batch so WorkManager can checkpoint and
+ * reschedule work without holding an unbounded foreground execution.
+ */
+class CrawlWorker(
+    appContext: Context,
+    params: WorkerParameters
+) : CoroutineWorker(appContext, params) {
+
+    override suspend fun doWork(): Result {
+        val jobId = inputData.getString(KEY_JOB_ID) ?: return Result.failure()
+        val dao = SetuSferaDatabase.get(applicationContext).crawlJobDao()
+        var job = dao.getJob(jobId) ?: return Result.failure()
+
+        if (job.status == CrawlJobStatus.CANCELLED ||
+            job.status == CrawlJobStatus.PAUSED ||
+            job.status == CrawlJobStatus.COMPLETED) return Result.success()
+
+        dao.recoverInProgress(jobId)
+        dao.updateStatus(jobId, CrawlJobStatus.RUNNING)
+        job = dao.getJob(jobId) ?: return Result.failure()
+
+        val robotsPolicy = try {
+            RobotsTxtPolicy.parse(RobotsTxtFetcher().fetch(job.startUrl))
+        } catch (cancelled: InterruptedException) {
+            dao.updateStatus(jobId, CrawlJobStatus.QUEUED)
+            return Result.retry()
+        } catch (_: Exception) {
+            RobotsTxtPolicy.denyAll()
+        }
+
+        val fetcher = HttpPageFetcher()
+        val batchLimit = 8
+        var processed = 0
+
+        while (processed < batchLimit && !isStopped) {
+            job = dao.getJob(jobId) ?: return Result.failure()
+            if (job.status == CrawlJobStatus.PAUSED || job.status == CrawlJobStatus.CANCELLED) {
+                return Result.success()
+            }
+            if (job.pagesVisited >= job.maxPages) {
+                dao.updateStatus(jobId, CrawlJobStatus.COMPLETED)
+                return Result.success()
+            }
+
+            val item = dao.nextPending(jobId) ?: break
+            if (dao.markInProgress(item.id) == 0) continue
+
+            val path = runCatching {
+                val uri = URI(item.url)
+                uri.rawPath.ifBlank { "/" } + (uri.rawQuery?.let { "?$it" } ?: "")
+            }.getOrDefault("/")
+            if (!robotsPolicy.allows(path)) {
+                dao.finishQueueItem(
+                    id = item.id,
+                    status = CrawlQueueStatus.BLOCKED,
+                    httpStatus = null,
+                    pageTitle = null,
+                    linksDiscovered = 0,
+                    errorMessage = "Blocked by robots.txt policy.",
+                    extractedLinksJson = "[]"
+                )
+                processed++
+                continue
+            }
+
+            try {
+                val page = fetcher.fetch(item.url)
+                val document = Jsoup.parse(page.html, page.finalUrl)
+                val title = HtmlExtractor.pageTitle(page.html)
+                val links = document.select("a[href]").map { it.attr("abs:href") }
+                    .filter { it.isNotBlank() }
+                val existing = dao.allQueuedUrls(jobId).toSet()
+                val remaining = (job.maxPages - job.pagesVisited - 1).coerceAtLeast(0)
+                val candidates = CrawlPlanner.plan(
+                    baseUrl = page.finalUrl,
+                    discoveredLinks = links,
+                    currentDepth = item.depth,
+                    maxDepth = job.maxDepth,
+                    maxPages = remaining.coerceAtLeast(1),
+                    alreadyQueued = existing
+                ).take(remaining)
+                candidates.forEach { candidate ->
+                    dao.enqueue(
+                        CrawlQueueEntity(
+                            jobId = jobId,
+                            url = candidate.url,
+                            depth = candidate.depth
+                        )
+                    )
+                }
+                dao.finishQueueItem(
+                    id = item.id,
+                    status = CrawlQueueStatus.DONE,
+                    httpStatus = page.statusCode,
+                    pageTitle = title,
+                    linksDiscovered = candidates.size,
+                    errorMessage = null,
+                    extractedLinksJson = JSONArray(candidates.map { it.url }).toString()
+                )
+                dao.recordVisit(jobId, failed = 0)
+            } catch (cancelled: InterruptedException) {
+                dao.finishQueueItem(
+                    id = item.id,
+                    status = CrawlQueueStatus.PENDING,
+                    httpStatus = null,
+                    pageTitle = null,
+                    linksDiscovered = 0,
+                    errorMessage = "Interrupted; queued for recovery."
+                )
+                dao.updateStatus(jobId, CrawlJobStatus.QUEUED)
+                return Result.retry()
+            } catch (error: Exception) {
+                dao.finishQueueItem(
+                    id = item.id,
+                    status = CrawlQueueStatus.FAILED,
+                    httpStatus = null,
+                    pageTitle = null,
+                    linksDiscovered = 0,
+                    errorMessage = error.message?.take(500) ?: "Page fetch failed."
+                )
+                dao.recordVisit(jobId, failed = 1)
+            }
+
+            processed++
+            if (processed < batchLimit && job.requestDelayMs > 0) {
+                delay(job.requestDelayMs.coerceIn(500L, 30_000L))
+            }
+        }
+
+        job = dao.getJob(jobId) ?: return Result.failure()
+        if (job.status == CrawlJobStatus.PAUSED || job.status == CrawlJobStatus.CANCELLED) return Result.success()
+        if (job.pagesVisited >= job.maxPages || dao.pendingCount(jobId) == 0) {
+            dao.updateStatus(jobId, CrawlJobStatus.COMPLETED)
+            return Result.success()
+        }
+
+        dao.updateStatus(jobId, CrawlJobStatus.QUEUED)
+        return Result.retry()
+    }
+
+    companion object {
+        const val KEY_JOB_ID = "crawl_job_id"
+    }
+}

@@ -14,7 +14,7 @@ import androidx.sqlite.db.SupportSQLiteDatabase
         CrawlJobEntity::class,
         CrawlQueueEntity::class
     ],
-    version = 3,
+    version = 4,
     exportSchema = false
 )
 abstract class SetuSferaDatabase : RoomDatabase() {
@@ -73,6 +73,12 @@ abstract class SetuSferaDatabase : RoomDatabase() {
             }
         }
 
+        private val MIGRATION_3_4 = object : Migration(3, 4) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE crawl_queue ADD COLUMN extractedLinksJson TEXT NOT NULL DEFAULT '[]'")
+            }
+        }
+
         @Volatile private var instance: SetuSferaDatabase? = null
 
         fun get(context: Context): SetuSferaDatabase =
@@ -81,7 +87,7 @@ abstract class SetuSferaDatabase : RoomDatabase() {
                     context.applicationContext,
                     SetuSferaDatabase::class.java,
                     "setusfera-local.db"
-                ).addMigrations(MIGRATION_1_2, MIGRATION_2_3).build().also { instance = it }
+                ).addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4).build().also { instance = it }
             }
     }
 }

@@ -33,6 +33,9 @@ interface CrawlJobDao {
     @Query("SELECT * FROM crawl_queue WHERE jobId = :jobId AND status = 'PENDING' ORDER BY depth ASC, id ASC LIMIT 1")
     suspend fun nextPending(jobId: String): CrawlQueueEntity?
 
+    @Query("SELECT url FROM crawl_queue WHERE jobId = :jobId")
+    suspend fun allQueuedUrls(jobId: String): List<String>
+
     @Query("UPDATE crawl_queue SET status = 'IN_PROGRESS' WHERE id = :id AND status = 'PENDING'")
     suspend fun markInProgress(id: Long): Int
 
@@ -40,7 +43,7 @@ interface CrawlJobDao {
         UPDATE crawl_queue
         SET status = :status, httpStatus = :httpStatus, pageTitle = :pageTitle,
             linksDiscovered = :linksDiscovered, errorMessage = :errorMessage,
-            completedAt = :completedAt
+            extractedLinksJson = :extractedLinksJson, completedAt = :completedAt
         WHERE id = :id
     """)
     suspend fun finishQueueItem(
@@ -50,6 +53,7 @@ interface CrawlJobDao {
         pageTitle: String?,
         linksDiscovered: Int,
         errorMessage: String?,
+        extractedLinksJson: String = "[]",
         completedAt: Long = System.currentTimeMillis()
     )
 
