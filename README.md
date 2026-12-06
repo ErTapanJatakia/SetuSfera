@@ -2,7 +2,14 @@
 
 **Intelligent web extraction for Android.**
 
-SetuSfera is being rebuilt as a native Android application for phones and tablets, with English (India) and Russian interfaces. The product is designed around local-first data handling, user-controlled page extraction, bounded crawling, and portable exports.
+SetuSfera is an independently developed native Android application for phones and tablets, with English (India) and Russian interfaces. The product is designed around local-first data handling, user-controlled page extraction, bounded crawling, and portable exports.
+
+## Product identity
+
+- Android application ID: `com.setusfera.app`
+- Distribution target: RuStore
+- Product scope: Android APK only
+- No affiliated upstream application, framework, service, or product dependency.
 
 ## Current engineering status
 
@@ -29,14 +36,14 @@ The initial release will not promise CAPTCHA solving, anti-bot bypass, stealth/f
 - `app/` — native Android application.
 - `gradle/` — centralized dependency versions.
 - `.github/workflows/` — minimal Android build verification.
-- Existing documentation directories — preserved historical feature/reference material during migration. They are not app source and will not be bundled into the APK.
+- Existing documentation directories — retained during migration as source material to be reviewed, rewritten and mapped to SetuSfera's independent Android feature set. They are not app source and will not be bundled into the APK.
 
 ## Build requirements
 
 - JDK 17
 - Gradle 9.6.0
-- Android SDK Platform 36
-- Android Build Tools 36.0.0
+- Android SDK Platform 37.2 (compile SDK API 37)
+- Android Build Tools 37.0.0
 
 Build a debug APK:
 
@@ -58,9 +65,8 @@ The GitHub Actions workflow performs the same foundation build and publishes a s
 - [File preservation register](ANDROID_FILE_PRESERVATION_REGISTER.md)
 - [Architecture decisions](ANDROID_ARCHITECTURE_DECISIONS.md)
 - [Dependency register](ANDROID_DEPENDENCY_REGISTER.md)
-- [Provenance and license review](PROVENANCE_AND_LICENSE_REVIEW.md)
-- [Third-party notices](THIRD_PARTY_NOTICES.md)
+- [Third-party dependency notices](THIRD_PARTY_NOTICES.md)
 
 ## License
 
-Original SetuSfera-authored application code, UI, documentation and assets are **All Rights Reserved**. This does not relicense third-party material or remove third-party license obligations. See [LICENSE](LICENSE) and [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+Original SetuSfera-authored application code, UI, documentation and assets are **All Rights Reserved**. Third-party dependencies, if included, retain their own licenses and required notices. See [LICENSE](LICENSE) and [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
