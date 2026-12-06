@@ -21,11 +21,26 @@ class UrlPolicyTest {
         assertTrue(UrlPolicy.normalizeAndValidate("http://localhost").isFailure)
         assertTrue(UrlPolicy.normalizeAndValidate("http://192.168.1.10").isFailure)
         assertTrue(UrlPolicy.normalizeAndValidate("http://10.0.0.2").isFailure)
+        assertTrue(UrlPolicy.normalizeAndValidate("http://192.0.2.10").isFailure)
+        assertTrue(UrlPolicy.normalizeAndValidate("http://198.18.0.1").isFailure)
     }
 
     @Test fun recognizesNonPublicResolvedAddresses() {
-        assertFalse(UrlPolicy.isPublicAddress(InetAddress.getByName("127.0.0.1")))
-        assertFalse(UrlPolicy.isPublicAddress(InetAddress.getByName("10.0.0.1")))
+        listOf(
+            "0.0.0.1", "127.0.0.1", "10.0.0.1", "100.64.0.1",
+            "169.254.1.1", "172.16.0.1", "192.0.2.1", "192.168.1.1",
+            "198.18.0.1", "198.51.100.1", "203.0.113.1", "240.0.0.1"
+        ).forEach { address ->
+            assertFalse("$address must be blocked", UrlPolicy.isPublicAddress(InetAddress.getByName(address)))
+        }
         assertTrue(UrlPolicy.isPublicAddress(InetAddress.getByName("8.8.8.8")))
+    }
+
+    @Test fun acceptsGlobalIpv6AndRejectsSpecialIpv6Ranges() {
+        assertTrue(UrlPolicy.isPublicAddress(InetAddress.getByName("2001:4860:4860::8888")))
+        listOf("::1", "fc00::1", "fe80::1", "ff02::1", "2001:db8::1", "2002::1")
+            .forEach { address ->
+                assertFalse("$address must be blocked", UrlPolicy.isPublicAddress(InetAddress.getByName(address)))
+            }
     }
 }
