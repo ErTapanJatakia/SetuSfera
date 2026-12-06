@@ -15,7 +15,7 @@ data class ExtractionRunEntity(
     val selector: String,
     val httpStatus: Int,
     val resultsJson: String,
+    val createdAt: Long = System.currentTimeMillis(),
     val structuredResultsJson: String? = null,
-    val extractionType: String = "simple",
-    val createdAt: Long = System.currentTimeMillis()
+    val extractionType: String = "simple"
 )
