@@ -1,6 +1,6 @@
 # Third-Party Dependency Notices
 
-SetuSfera is an independently developed Android application. It has no upstream application or framework dependency and does not claim affiliation with another product.
+SetuSfera is an independently developed Android application. It is not affiliated with, derived from, or dependent on any other scraping product, framework, or service.
 
 This file is reserved for notices required by third-party libraries that are actually resolved into and shipped with the Android application. It is not a blanket license for SetuSfera source code, design, UI, documentation or assets.
 
@@ -18,4 +18,4 @@ The Android build currently declares these candidate/runtime libraries:
 
 No third-party notice should be considered complete solely because a dependency appears in this table. Before release, generate the actual resolved Gradle dependency graph, identify every transitive component, verify each license, and include all required notices in the app's Open Source Notices screen and release materials.
 
-No external project's source code, product branding, sponsor material or documentation is an approved app dependency.
+No external product's source code, branding, sponsor material or documentation is an approved app dependency.
