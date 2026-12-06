@@ -31,10 +31,10 @@ No Android manifest, Gradle build, Kotlin/Java application source, or APK build 
 |---|---|---|
 | HTTP GET/POST and headers | Android HTTP client with explicit timeouts, redirects, TLS validation and cancellation | High; no TLS impersonation promise |
 | Dynamic page rendering | Android WebView with JavaScript enabled per user/site policy | High; not full desktop browser automation |
-| CSS selectors | HTML parser plus CSS selector engine | High; first extraction slice implemented |
+| CSS selectors | HTML parser plus CSS selector engine | High; implemented |
 | XPath | Optional XPath-capable parser, subject to compatibility and license review | Medium-high |
-| Text, regex and attribute extraction | Native extraction engine over parsed DOM | High |
-| Structured extraction templates | Local visual rule/template editor and reusable extraction profiles | High |
+| Text, regex and attribute extraction | Native extraction engine over parsed DOM | High; implemented |
+| Structured extraction templates | Named field mapping over CSS selectors; text and attribute modes | Engine implemented; UI/profile persistence pending |
 | Adaptive element tracking | Similarity scoring over labels, attributes, hierarchy and nearby text | Medium; confidence and user review required |
 | Link discovery and bounded crawling | Domain-scoped queue, canonical URL deduplication, depth/page limits | High |
 | Concurrency and throttling | Bounded coroutine workers, per-host limits, delays and backoff | High |
@@ -42,7 +42,7 @@ No Android manifest, Gradle build, Kotlin/Java application source, or APK build 
 | Cookies and sessions | Per-profile cookie jar / WebView profile controls | Medium; isolation and user-visible controls required |
 | robots.txt | Parser/cache and policy enforcement before scheduling requests | High |
 | Sitemap/XML/CSV feeds | Native XML/CSV readers and feed discovery | High |
-| JSON/JSONL/CSV/XML export | Local file export via Android Storage Access Framework | High |
+| JSON/JSONL/CSV/XML export | Local file export via Android Storage Access Framework | High; current and full history exports implemented |
 | Response cache and replay | Bounded local cache with clear retention controls | High |
 | Crawl statistics and progress | Local job events and UI dashboards | High |
 | RAG-ready Markdown | Sanitized local HTML-to-Markdown conversion and file export | Medium-high |
@@ -85,9 +85,9 @@ No Android manifest, Gradle build, Kotlin/Java application source, or APK build 
 | 1 | Repository/content/asset audit | In progress | Complete file-level register, locale/template scan and asset review |
 | 2 | Feature inventory and Android feasibility | Substantially mapped | Traceable feature-to-implementation matrix |
 | 3 | Architecture and dependency validation | In progress | ADR, SDK/min-SDK decision, resolved dependencies and license review |
-| 4 | Native Android foundation | Implemented; CI verification pending | Clean build, app shell, navigation and localization |
-| 5 | Core fetching and extraction | In progress | URL policy, bounded HTTP fetcher, CSS extraction UI and automated tests |
-| 6 | Crawler, persistence and export | Pending | Bounded jobs, robots policy, pause/resume, local data and exports |
+| 4 | Native Android foundation | Implemented; CI verified | Clean build, app shell, navigation and localization |
+| 5 | Core fetching and extraction | Implemented; expanding | URL policy, bounded HTTP fetcher, CSS text/attribute/regex extraction, structured field engine and automated tests |
+| 6 | Crawler, persistence and export | Partially implemented | Local history/profiles and JSON/JSONL/CSV/XML exports; crawler queue, robots policy and checkpoint recovery remain |
 | 7 | Hardening and RuStore release | Pending | Security/privacy review, phone/tablet tests, signed APK and listing assets |
 
 ## 7. Release gates
@@ -95,7 +95,7 @@ No Android manifest, Gradle build, Kotlin/Java application source, or APK build 
 - [ ] Complete file-level preservation/migration register.
 - [ ] Review all retained source material before any app-facing reuse.
 - [ ] Approve and verify Android architecture and dependency/license register.
-- [ ] Native app builds from a clean checkout.
+- [x] Native app clean debug build and unit tests pass on the development branch.
 - [ ] en-IN and ru-RU UI complete.
 - [ ] Phone and tablet responsive validation.
 - [ ] HTTP, WebView, parsing, selector, crawl, checkpoint and export tests pass.
@@ -108,12 +108,10 @@ No Android manifest, Gradle build, Kotlin/Java application source, or APK build 
 
 ## 8. Immediate next execution batch
 
-1. Complete file-level audit of the retained repository and identify content requiring independent SetuSfera rewrite.
-2. Verify the clean Android build and run the new URL/HTML extraction unit tests.
-3. Expand extraction to attributes, text, regex and multiple output formats.
-4. Add Room-backed extraction profiles and history.
-5. Add a WebView-based dynamic page rendering flow with a strict untrusted-content boundary.
-6. Implement bounded crawler jobs and robots policy.
+1. Integrate structured field definitions into the extraction screen and reusable profile workflow.
+2. Add safe WebView-based dynamic rendering with an explicit untrusted-content boundary and no privileged JavaScript bridge.
+3. Implement bounded crawler jobs with robots.txt policy, per-host throttling, cancellation and persisted checkpoints.
+4. Complete the file-level audit, dependency/license review and network hardening.
 
 ## 9. User input and action
 
