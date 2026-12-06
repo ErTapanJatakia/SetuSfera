@@ -66,4 +66,11 @@
     <string name="crawl_pause">Pause</string>
     <string name="crawl_resume">Resume</string>
     <string name="crawl_cancel">Cancel</string>
+    <string name="crawl_view_results">View pages</string>
+    <string name="crawl_results_selected">Viewing pages</string>
+    <string name="crawl_results_title">Crawled pages</string>
+    <string name="crawl_results_count">Stored page records: %1$d</string>
+    <string name="crawl_results_empty">No page records are available for this job yet.</string>
+    <string name="crawl_result_meta">%1$s · depth %2$d · HTTP %3$s · %4$d links discovered</string>
+    <string name="crawl_export_failed">Could not export crawl results.</string>
 </resources>

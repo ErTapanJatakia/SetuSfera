@@ -47,6 +47,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.setusfera.app.crawl.CrawlWorkManager
 import com.setusfera.app.data.CrawlJobStatus
+import com.setusfera.app.data.CrawlQueueEntity
+import com.setusfera.app.crawl.CrawlExportFormatter
 import com.setusfera.app.data.ExtractionRunEntity
 import com.setusfera.app.data.SelectorProfileEntity
 import com.setusfera.app.data.SetuSferaDatabase
@@ -372,6 +374,26 @@ private fun CrawlScreen(modifier: Modifier = Modifier, database: SetuSferaDataba
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val jobs by database.crawlJobDao().observeJobs().collectAsState(initial = emptyList())
+    var selectedJobId by rememberSaveable { mutableStateOf<String?>(null) }
+    val queueItems by database.crawlJobDao().observeQueue(selectedJobId ?: "").collectAsState(initial = emptyList())
+    val exportCrawlCsv = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("text/csv")) { uri ->
+        if (uri != null) scope.launch {
+            runCatching {
+                context.contentResolver.openOutputStream(uri)?.bufferedWriter()?.use {
+                    it.write(CrawlExportFormatter.csv(queueItems))
+                } ?: error("Unable to open the selected export destination.")
+            }.onFailure { message = it.message ?: context.getString(R.string.crawl_export_failed) }
+        }
+    }
+    val exportCrawlJson = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
+        if (uri != null) scope.launch {
+            runCatching {
+                context.contentResolver.openOutputStream(uri)?.bufferedWriter()?.use {
+                    it.write(CrawlExportFormatter.json(queueItems))
+                } ?: error("Unable to open the selected export destination.")
+            }.onFailure { message = it.message ?: context.getString(R.string.crawl_export_failed) }
+        }
+    }
 
     Column(
         modifier.verticalScroll(rememberScrollState()).padding(20.dp),
@@ -443,6 +465,9 @@ private fun CrawlScreen(modifier: Modifier = Modifier, database: SetuSferaDataba
                         Text("Depth ${job.maxDepth} · delay ${job.requestDelayMs} ms · ${job.allowedHost}",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        TextButton(onClick = { selectedJobId = job.jobId }) {
+                            Text(if (selectedJobId == job.jobId) stringResource(R.string.crawl_results_selected) else stringResource(R.string.crawl_view_results))
+                        }
                         androidx.compose.foundation.layout.Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             if (job.status == CrawlJobStatus.QUEUED || job.status == CrawlJobStatus.RUNNING) {
                                 TextButton(onClick = {
@@ -462,6 +487,32 @@ private fun CrawlScreen(modifier: Modifier = Modifier, database: SetuSferaDataba
                         }
                     }
                 }
+            }
+        }
+        selectedJobId?.let { jobId ->
+            Text(stringResource(R.string.crawl_results_title), style = MaterialTheme.typography.titleLarge)
+            Text(stringResource(R.string.crawl_results_count, queueItems.size), style = MaterialTheme.typography.labelMedium)
+            if (queueItems.isNotEmpty()) {
+                androidx.compose.foundation.layout.Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    TextButton(onClick = { exportCrawlJson.launch("setusfera-crawl-$jobId.json") }) { Text("JSON") }
+                    TextButton(onClick = { exportCrawlCsv.launch("setusfera-crawl-$jobId.csv") }) { Text("CSV") }
+                }
+                queueItems.forEach { item ->
+                    Card(Modifier.fillMaxWidth()) {
+                        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            Text(item.pageTitle?.takeIf { it.isNotBlank() } ?: item.url,
+                                style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
+                            Text(item.url, style = MaterialTheme.typography.bodySmall)
+                            Text(stringResource(R.string.crawl_result_meta, item.status, item.depth,
+                                item.httpStatus?.toString() ?: "—", item.linksDiscovered),
+                                style = MaterialTheme.typography.labelSmall)
+                            item.errorMessage?.let { Text(it, style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.error) }
+                        }
+                    }
+                }
+            } else {
+                Text(stringResource(R.string.crawl_results_empty), style = MaterialTheme.typography.bodyMedium)
             }
         }
     }

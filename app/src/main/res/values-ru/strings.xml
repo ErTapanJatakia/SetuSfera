@@ -66,4 +66,11 @@
     <string name="crawl_pause">Пауза</string>
     <string name="crawl_resume">Продолжить</string>
     <string name="crawl_cancel">Отменить</string>
+    <string name="crawl_view_results">Просмотр страниц</string>
+    <string name="crawl_results_selected">Просмотр страниц</string>
+    <string name="crawl_results_title">Просканированные страницы</string>
+    <string name="crawl_results_count">Сохранено записей страниц: %1$d</string>
+    <string name="crawl_results_empty">Для этого задания пока нет записей страниц.</string>
+    <string name="crawl_result_meta">%1$s · глубина %2$d · HTTP %3$s · найдено ссылок: %4$d</string>
+    <string name="crawl_export_failed">Не удалось экспортировать результаты обхода.</string>
 </resources>
