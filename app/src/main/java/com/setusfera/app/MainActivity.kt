@@ -179,8 +179,8 @@ private fun ExtractionScreen(modifier: Modifier = Modifier) {
                     val values = withContext(Dispatchers.Default) { HtmlExtractor.extractText(page.html, selector) }
                     pageTitle = HtmlExtractor.pageTitle(page.html)
                     extracted = values
-                    message = if (values.isEmpty()) stringResource(R.string.extract_no_matches)
-                    else stringResource(R.string.extract_success, values.size, page.statusCode)
+                    message = if (values.isEmpty()) context.getString(R.string.extract_no_matches)
+                    else context.getString(R.string.extract_success, values.size, page.statusCode)
                 } catch (error: Exception) {
                     message = error.message ?: context.getString(R.string.extract_failed)
                 } finally { loading = false }
