@@ -34,6 +34,21 @@ class HistoryExportFormatterTest {
         assertTrue(HistoryExportFormatter.xml(emptyList()).contains("<extractions>"))
     }
 
+    @Test fun structuredResultsAndExtractionTypeAreExported() {
+        val structured = records.single().copy(
+            extractionType = "structured",
+            structuredResultsJson = "{\\"title\\":[\\"Example\\"]}"
+        )
+        val json = HistoryExportFormatter.json(listOf(structured))
+        assertTrue(json.contains("\\"extractionType\\":\\"structured\\""))
+        assertTrue(json.contains("\\"structuredResults\\":{\\"title\\":[\\"Example\\"]}"))
+        val csv = HistoryExportFormatter.csv(listOf(structured))
+        assertTrue(csv.contains("structured"))
+        assertTrue(csv.contains("title"))
+        val xml = HistoryExportFormatter.xml(listOf(structured))
+        assertTrue(xml.contains("<structuredResultsJson>"))
+    }
+
     @Test fun blankResultsAreExportedAsAnEmptyArray() {
         val record = records.single().copy(resultsJson = " ")
         assertTrue(HistoryExportFormatter.json(listOf(record)).contains("\"results\":[]"))
