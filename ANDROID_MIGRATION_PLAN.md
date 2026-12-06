@@ -57,7 +57,7 @@ No Android manifest, Gradle build, Kotlin/Java application source, or APK build 
 - **Application layers:** UI/presentation → use cases → domain models → data/repository layer.
 - **Networking:** Android-compatible HTTP client with strict timeouts, cancellation and standard TLS validation.
 - **HTML parsing:** HTML5 parser with CSS selector support; XPath remains optional pending library review.
-- **Dynamic content:** Android WebView isolated behind a dedicated Compose component; JavaScript is enabled only in explicit dynamic-rendering mode, with no JS bridge, no file/content access, no mixed content, TLS error cancellation, same-origin top-level navigation and public-address resource checks.
+- **Dynamic content:** Android WebView isolated behind a dedicated Compose component; JavaScript is enabled only in explicit dynamic-rendering mode, with no JS bridge, no file/content access, no mixed content, TLS error cancellation, same-origin top-level navigation, public-address resource checks, disabled cookies, and browser storage cleanup on teardown. DNS preflight is not socket pinning and does not eliminate DNS rebinding.
 - **Persistence:** Room/SQLite for profiles, extraction rules, jobs, queue state, history and preferences.
 - **Background execution:** WorkManager for durable jobs, with explicit foreground execution for long-running user-visible crawls where Android requires it.
 - **Concurrency:** Kotlin coroutines and bounded per-host dispatch.

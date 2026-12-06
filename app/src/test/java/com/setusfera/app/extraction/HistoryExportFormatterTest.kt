@@ -49,6 +49,16 @@ class HistoryExportFormatterTest {
         assertTrue(xml.contains("<structuredResultsJson>"))
     }
 
+    @Test fun dynamicRenderExportsUnknownHttpStatusWithoutInventingAResponseCode() {
+        val dynamic = records.single().copy(httpStatus = 0)
+        val json = HistoryExportFormatter.json(listOf(dynamic))
+        assertTrue(json.contains("\\"httpStatus\\":null"))
+        val csv = HistoryExportFormatter.csv(listOf(dynamic))
+        assertTrue(csv.contains("\\\"\\\",\\\"1000\\\""))
+        val xml = HistoryExportFormatter.xml(listOf(dynamic))
+        assertTrue(xml.contains("<httpStatus></httpStatus>"))
+    }
+
     @Test fun blankResultsAreExportedAsAnEmptyArray() {
         val record = records.single().copy(resultsJson = " ")
         assertTrue(HistoryExportFormatter.json(listOf(record)).contains("\"results\":[]"))

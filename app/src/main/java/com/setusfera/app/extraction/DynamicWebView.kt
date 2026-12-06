@@ -13,6 +13,7 @@ import android.webkit.WebResourceResponse
 import android.webkit.WebSettings
 import android.webkit.WebView
 import android.webkit.WebViewClient
+import android.webkit.WebStorage
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.remember
@@ -49,7 +50,11 @@ fun DynamicPageWebView(
         webViewReady.value.invoke(webView)
         onDispose {
             webView.stopLoading()
+            (webView.parent as? android.view.ViewGroup)?.removeView(webView)
             webView.removeAllViews()
+            WebStorage.getInstance().deleteAllData()
+            CookieManager.getInstance().removeAllCookies(null)
+            CookieManager.getInstance().flush()
             webView.destroy()
             webViewReady.value.invoke(null)
         }
@@ -68,6 +73,8 @@ private fun createSecureDynamicWebView(
     webView.settings.apply {
         javaScriptEnabled = true
         domStorageEnabled = true
+        databaseEnabled = false
+        setGeolocationEnabled(false)
         allowFileAccess = false
         allowContentAccess = false
         allowFileAccessFromFileURLs = false
@@ -79,7 +86,9 @@ private fun createSecureDynamicWebView(
         mediaPlaybackRequiresUserGesture = true
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) safeBrowsingEnabled = true
     }
+    CookieManager.getInstance().setAcceptCookie(false)
     CookieManager.getInstance().setAcceptThirdPartyCookies(webView, false)
+    WebView.setWebContentsDebuggingEnabled(false)
     webView.setDownloadListener { _, _, _, _, _ -> }
     val publicHostCache = ConcurrentHashMap<String, Boolean>()
     webView.webViewClient = object : WebViewClient() {

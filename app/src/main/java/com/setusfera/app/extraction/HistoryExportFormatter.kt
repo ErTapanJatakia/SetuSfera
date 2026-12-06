@@ -15,7 +15,7 @@ object HistoryExportFormatter {
         append("id,source_url,page_title,selector,http_status,created_at,extraction_type,results_json,structured_results_json\r\n")
         runs.forEach { run ->
             val fields = listOf(run.id.toString(), run.sourceUrl, run.pageTitle, run.selector,
-                run.httpStatus.toString(), run.createdAt.toString(), run.extractionType, run.resultsJson, run.structuredResultsJson.orEmpty())
+                (run.httpStatus.takeIf { it > 0 }?.toString() ?: ""), run.createdAt.toString(), run.extractionType, run.resultsJson, run.structuredResultsJson.orEmpty())
             append(fields.joinToString(",") { csvCell(it) }).append("\r\n")
         }
     }

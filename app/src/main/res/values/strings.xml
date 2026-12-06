@@ -17,7 +17,7 @@
     <string name="settings_title">Settings and privacy</string>
     <string name="settings_description">Manage language, storage, session data, network safeguards and retention.</string>
     <string name="foundation_status_title">Local extraction and structured profiles implemented</string>
-    <string name="foundation_status_body">Static HTML fetching, CSS text and attribute extraction, regex transforms, structured fields, local history, selector profiles and exports are implemented. Crawler policy and durable job storage foundations are in place; background execution and dynamic rendering are still under development.</string>
+    <string name="foundation_status_body">Static and opt-in JavaScript-rendered page extraction, CSS text and attribute extraction, regex transforms, structured fields, local history, selector profiles and exports are implemented. Bounded background crawling, robots policy and durable job controls are in place; deeper device and security validation remains.</string>
     <string name="module_implementation_notice">This module is planned and its complete workflow is still under development.</string>
     <string name="extract_workflow_intro">Enter a public web page, choose static HTML or opt-in JavaScript rendering, and preview matching content.</string>
     <string name="extract_url_label">Page URL</string>
