@@ -85,7 +85,7 @@ Reference:
 
 ## ADR-008 — Independent product identity and original implementation
 
-**Decision:** SetuSfera is an independent Android product. It has no upstream application, framework, service, branding, or implementation dependency and makes no affiliation claim. All app code, product copy, UI, help content, tests and original assets are developed specifically for SetuSfera. Existing repository material is migration input only and must be reviewed and rewritten before becoming app-facing content. Apply All Rights Reserved to original SetuSfera work; include required notices for every third-party library actually shipped.
+**Decision:** SetuSfera is an independent Android product. It is not affiliated with, derived from, or dependent on any other scraping product, framework, or service. All app code, product copy, UI, help content, tests and original assets are developed specifically for SetuSfera. Existing repository material is migration input only and must be reviewed and rewritten before becoming app-facing content. Apply All Rights Reserved to original SetuSfera work; include required notices for every third-party library actually shipped.
 
 ## ADR-009 — Localization and adaptive UI
 
