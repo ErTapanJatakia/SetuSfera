@@ -34,17 +34,17 @@ No Android manifest, Gradle build, Kotlin/Java application source, or APK build 
 | CSS selectors | HTML parser plus CSS selector engine | High; implemented |
 | XPath | Optional XPath-capable parser, subject to compatibility and license review | Medium-high |
 | Text, regex and attribute extraction | Native extraction engine over parsed DOM | High; implemented |
-| Structured extraction templates | Named field mapping over CSS selectors; text and attribute modes | Engine implemented; UI/profile persistence pending |
+| Structured extraction templates | Named field mapping over CSS selectors; text and attribute modes | Implemented in engine, UI and saved profiles |
 | Adaptive element tracking | Similarity scoring over labels, attributes, hierarchy and nearby text | Medium; confidence and user review required |
-| Link discovery and bounded crawling | Domain-scoped queue, canonical URL deduplication, depth/page limits | High |
-| Concurrency and throttling | Bounded coroutine workers, per-host limits, delays and backoff | High |
-| Pause/resume/checkpointing | Room/SQLite persisted crawl queue and job state | High |
+| Link discovery and bounded crawling | Domain-scoped queue, canonical URL deduplication, depth/page limits | Planner implemented; durable queue schema added; execution pending |
+| Concurrency and throttling | Bounded coroutine workers, per-host limits, delays and backoff | High; execution pending |
+| Pause/resume/checkpointing | Room/SQLite persisted crawl queue and job state | Room entities and migration implemented; WorkManager orchestration pending |
 | Cookies and sessions | Per-profile cookie jar / WebView profile controls | Medium; isolation and user-visible controls required |
-| robots.txt | Parser/cache and policy enforcement before scheduling requests | High |
+| robots.txt | Parser/cache and policy enforcement before scheduling requests | Rule evaluator implemented; network retrieval and enforcement integration pending |
 | Sitemap/XML/CSV feeds | Native XML/CSV readers and feed discovery | High |
-| JSON/JSONL/CSV/XML export | Local file export via Android Storage Access Framework | High; current and full history exports implemented |
+| JSON/JSONL/CSV/XML export | Local file export via Android Storage Access Framework | Current and full history exports implemented |
 | Response cache and replay | Bounded local cache with clear retention controls | High |
-| Crawl statistics and progress | Local job events and UI dashboards | High |
+| Crawl statistics and progress | Local job events and progress dashboard | Schema foundation added; UI pending |
 | RAG-ready Markdown | Sanitized local HTML-to-Markdown conversion and file export | Medium-high |
 | MCP server / remote agent control | Not in initial APK; optional later local-only integration assessment | Deferred; no server dependency |
 | Browser screenshots/network history | WebView-supported capture and limited request metadata where platform APIs allow | Partial |
@@ -81,38 +81,41 @@ No Android manifest, Gradle build, Kotlin/Java application source, or APK build 
 
 | Phase | Workstream | Status | Exit evidence |
 |---|---|---|---|
-| 0 | Recovery and baseline protection | Complete | Restored main commit and preserved backup branches |
-| 1 | Repository/content/asset audit | In progress | Complete file-level register, locale/template scan and asset review |
-| 2 | Feature inventory and Android feasibility | Substantially mapped | Traceable feature-to-implementation matrix |
-| 3 | Architecture and dependency validation | In progress | ADR, SDK/min-SDK decision, resolved dependencies and license review |
-| 4 | Native Android foundation | Implemented; CI verified | Clean build, app shell, navigation and localization |
-| 5 | Core fetching and extraction | Implemented; expanding | URL policy, bounded HTTP fetcher, CSS text/attribute/regex extraction, structured field engine and automated tests |
-| 6 | Crawler, persistence and export | In progress | Local history/profiles and JSON/JSONL/CSV/XML exports implemented; robots policy evaluator and bounded same-host URL planner being added; durable queue and checkpoint recovery remain |
-| 7 | Hardening and RuStore release | Pending | Security/privacy review, phone/tablet tests, signed APK and listing assets |
+| 0 | Repository recovery and baseline protection | Complete | Restored main commit and preserved backup branches |
+| 1 | Legacy documentation and asset audit | In progress | Complete file-level register, locale/template scan and asset review |
+| 2 | Feature inventory and Android feasibility | Mapped | Traceable feature-to-implementation matrix |
+| 3 | Architecture and dependency validation | In progress | ADR, SDK/min-SDK decision, resolved dependency and license review |
+| 4 | Native Android foundation | Implemented; CI verified | App shell, navigation, localization and successful debug build |
+| 5 | Static fetching and extraction | Implemented; CI verified | URL policy, bounded HTTP fetcher, CSS text/attribute/regex extraction and tests |
+| 6 | Local persistence, profiles and exports | Implemented; CI verified | Room history, selector profiles, structured profile persistence and JSON/JSONL/CSV/XML exports |
+| 7 | Structured extraction | Implemented; CI verified | Multi-field CSS extraction engine, UI, profile persistence, history and export support |
+| 8 | Dynamic rendering and crawler | In progress | Robots evaluator, bounded same-host planner, durable Room job/queue schema and migration added; WebView, worker execution, robots retrieval and UI remain |
+| 9 | Security hardening and RuStore release | Pending | SSRF/DNS hardening, dependency/license audit, privacy review, phone/tablet tests, signed APK and RuStore package |
 
 ## 7. Release gates
 
 - [ ] Complete file-level preservation/migration register.
 - [ ] Review all retained source material before any app-facing reuse.
-- [ ] Approve and verify Android architecture and dependency/license register.
-- [x] Native app clean debug build and unit tests pass on the development branch.
+- [ ] Complete resolved dependency/SBOM and license review.
+- [x] Native Android debug build and JVM unit tests pass on the development branch.
 - [ ] en-IN and ru-RU UI complete.
 - [ ] Phone and tablet responsive validation.
-- [ ] HTTP, WebView, parsing, selector, crawl, checkpoint and export tests pass.
-- [ ] robots.txt, domain scope, rate limits, cancellation and privacy controls validated.
+- [ ] Static HTTP, dynamic WebView, parsing, selector, crawler, checkpoint and export tests pass.
+- [ ] robots.txt retrieval/enforcement, domain scope, rate limits, cancellation and privacy controls validated.
 - [ ] No paid API or mandatory backend.
 - [ ] Security review and APK static scan.
 - [ ] Release signing and signature verification.
 - [ ] RuStore listing materials and submission package prepared.
 - [ ] Final physical-device acceptance by owner.
 
-## 8. Immediate next execution batch
+## 8. Next integrated implementation batch
 
-1. Complete and verify structured extraction UI/profile validation and export regression tests.
-2. Complete crawler policy core: robots.txt rule matching, same-host URL planning, canonical deduplication and hard page/depth bounds.
-3. Integrate safe WebView-based dynamic rendering with an explicit untrusted-content boundary and no privileged JavaScript bridge.
-4. Add Room-backed crawl jobs, WorkManager execution, per-host throttling, cancellation and persisted checkpoints.
-5. Complete the file-level audit, dependency/license review and network hardening.
+1. Implement WorkManager-backed crawler execution over the persisted Room queue, including crash recovery and job lifecycle controls.
+2. Integrate robots.txt retrieval and fail-closed policy enforcement before every crawl request.
+3. Add per-host request pacing, page/depth caps, canonical deduplication and progress/result persistence.
+4. Add a crawler UI for start, progress, pause/resume, cancel and job history.
+5. Implement isolated WebView rendering with explicit user opt-in, strict URL/navigation controls and no privileged JavaScript bridge.
+6. Continue the legacy documentation audit, dependency license review and DNS-rebinding/network hardening.
 
 ## 9. User input and action
 

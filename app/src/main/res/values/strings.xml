@@ -16,8 +16,8 @@
     <string name="data_description">Review records, remove duplicates and export JSON, JSONL, CSV or XML.</string>
     <string name="settings_title">Settings and privacy</string>
     <string name="settings_description">Manage language, storage, session data, network safeguards and retention.</string>
-    <string name="foundation_status_title">Local extraction history implemented</string>
-    <string name="foundation_status_body">Single-page HTML fetching, CSS text extraction, local extraction history and reusable selector profiles are implemented. Dynamic rendering, crawling and export are still in development.</string>
+    <string name="foundation_status_title">Local extraction and structured profiles implemented</string>
+    <string name="foundation_status_body">Static HTML fetching, CSS text and attribute extraction, regex transforms, structured fields, local history, selector profiles and exports are implemented. Crawler policy and durable job storage foundations are in place; background execution and dynamic rendering are still under development.</string>
     <string name="module_implementation_notice">This module is planned and its complete workflow is still under development.</string>
     <string name="extract_workflow_intro">Enter a public web page and a CSS selector to fetch HTML and preview matching text.</string>
     <string name="extract_url_label">Page URL</string>

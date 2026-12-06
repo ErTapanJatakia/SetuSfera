@@ -13,9 +13,11 @@ SetuSfera is an independently developed native Android application for phones an
 
 ## Current engineering status
 
-The native Android shell, single-page HTML fetching, CSS text and attribute extraction, optional regex transformations, Room-backed extraction history, reusable selector profiles, structured field extraction UI/profile persistence, and JSON/JSONL/CSV/XML exports are implemented on the development branch. GitHub Actions run [47622154550](https://github.com/ErTapanJatakia/SetuSfera/actions/runs/47622154550) confirmed that the app compiles and assembles a debug APK, but exposed a Kotlin syntax error in a structured-export unit test; the test fix is being prepared. This is an engineering build, not a release-ready scraping product.
+The native Android shell, single-page static HTML fetching, CSS text and attribute extraction, optional regex transformations, structured field extraction, Room-backed extraction history, reusable selector profiles, and JSON/JSONL/CSV/XML exports are implemented. GitHub Actions run [47622890900](https://github.com/ErTapanJatakia/SetuSfera/actions/runs/47622890900) passed the Android debug build and JVM unit tests on commit `7b472b465c8cb9a2ab4231a24d3e13affb336609`; its debug APK artifact was downloaded and integrity-checked.
 
-A policy-focused crawler foundation is being added as independently tested components: robots.txt rule evaluation and bounded same-host URL planning. Durable queue execution, network orchestration and UI integration remain subsequent work.
+The crawler foundation now includes independently tested robots.txt rule evaluation, bounded same-host URL planning, persisted crawl-job/queue Room models, and a version 2-to-3 database migration. WorkManager execution, robots.txt network retrieval, crawler UI integration, pause/resume orchestration and checkpoint recovery are not yet complete. The public-address policy has also been strengthened to reject special-purpose IPv4 and non-global IPv6 ranges; DNS rebinding remains a hardening item.
+
+This is an engineering debug build, not a release-ready scraping product or a RuStore-signed APK.
 
 ## Planned capabilities
 
