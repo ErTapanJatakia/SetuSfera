@@ -198,14 +198,17 @@ private fun ExtractionScreen(modifier: Modifier = Modifier, database: SetuSferaD
             modifier = Modifier.fillMaxWidth(), label = { Text(stringResource(R.string.extract_selector_label)) },
             supportingText = { Text(stringResource(R.string.extract_selector_help)) }, singleLine = true)
         Text(stringResource(R.string.extract_mode_label), style = MaterialTheme.typography.labelLarge)
-        androidx.compose.material3.SingleChoiceSegmentedButtonRow {
-            listOf("text", "attribute").forEachIndexed { index, mode ->
-                androidx.compose.material3.SegmentedButton(
-                    selected = extractionMode == mode,
-                    onClick = { extractionMode = mode },
-                    shape = androidx.compose.material3.SegmentedButtonDefaults.itemShape(index, 2)
-                ) { Text(if (mode == "text") stringResource(R.string.extract_mode_text) else stringResource(R.string.extract_mode_attribute)) }
-            }
+        androidx.compose.foundation.layout.Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            androidx.compose.material3.FilterChip(
+                selected = extractionMode == "text",
+                onClick = { extractionMode = "text" },
+                label = { Text(stringResource(R.string.extract_mode_text)) }
+            )
+            androidx.compose.material3.FilterChip(
+                selected = extractionMode == "attribute",
+                onClick = { extractionMode = "attribute" },
+                label = { Text(stringResource(R.string.extract_mode_attribute)) }
+            )
         }
         if (extractionMode == "attribute") {
             OutlinedTextField(value = attributeName, onValueChange = { attributeName = it },
