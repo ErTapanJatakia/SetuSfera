@@ -5,6 +5,7 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.net.InetAddress
+import java.net.URI
 
 class UrlPolicyTest {
     @Test fun normalizesHttpsUrl() {
@@ -42,5 +43,16 @@ class UrlPolicyTest {
             .forEach { address ->
                 assertFalse("$address must be blocked", UrlPolicy.isPublicAddress(InetAddress.getByName(address)))
             }
+    }
+
+    @Test fun stripsBracketsFromIpv6DnsLookupHost() {
+        val uri = URI("https://[2001:4860:4860::8888]/")
+        assertEquals("2001:4860:4860::8888", UrlPolicy.dnsLookupHost(uri))
+    }
+
+    @Test fun acceptsPublicIpv6UrlButRejectsLocalIpv6Literals() {
+        assertTrue(UrlPolicy.normalizeAndValidate("https://[2001:4860:4860::8888]/").isSuccess)
+        assertTrue(UrlPolicy.normalizeAndValidate("http://[::1]/").isFailure)
+        assertTrue(UrlPolicy.normalizeAndValidate("http://[fd00::1]/").isFailure)
     }
 }

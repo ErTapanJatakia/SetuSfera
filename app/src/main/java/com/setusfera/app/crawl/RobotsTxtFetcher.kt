@@ -25,7 +25,7 @@ class RobotsTxtFetcher(
             origin.scheme, origin.rawAuthority, "/robots.txt", null, null
         ).toASCIIString()
         val robotsUri = URI(robotsUrl)
-        val addresses = InetAddress.getAllByName(robotsUri.host)
+        val addresses = InetAddress.getAllByName(UrlPolicy.dnsLookupHost(robotsUri))
         require(addresses.isNotEmpty() && addresses.all(UrlPolicy::isPublicAddress)) {
             "The robots.txt host resolves to a local or non-public address."
         }

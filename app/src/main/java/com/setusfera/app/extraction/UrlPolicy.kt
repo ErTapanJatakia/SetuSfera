@@ -48,6 +48,15 @@ object UrlPolicy {
     }
 
     /**
+     * URI.host may retain square brackets around IPv6 literals on Android/JVM.
+     * InetAddress expects the literal without brackets.
+     */
+    internal fun dnsLookupHost(uri: URI): String =
+        requireNotNull(uri.host) { "The URL must contain a valid host." }
+            .removePrefix("[")
+            .removeSuffix("]")
+
+    /**
      * Accept only globally routable unicast addresses. This intentionally rejects
      * special-purpose, documentation, benchmarking, transition and local ranges.
      */
@@ -64,21 +73,19 @@ object UrlPolicy {
         val c = bytes[2].toInt() and 0xff
 
         if (a == 0 || a == 10 || a == 127 || a >= 224) return false
-        if (a == 100 && b in 64..127) return false // Shared address space (100.64/10).
+        if (a == 100 && b in 64..127) return false
         if (a == 169 && b == 254) return false
         if (a == 172 && b in 16..31) return false
         if (a == 192 && (b == 0 || b == 168)) return false
-        if (a == 192 && b == 88 && c == 99) return false // Deprecated 6to4 relay anycast.
-        if (a == 198 && (b == 18 || b == 19)) return false // Benchmarking.
-        if (a == 198 && b == 51 && c == 100) return false // Documentation.
-        if (a == 203 && b == 0 && c == 113) return false // Documentation.
+        if (a == 192 && b == 88 && c == 99) return false
+        if (a == 198 && (b == 18 || b == 19)) return false
+        if (a == 198 && b == 51 && c == 100) return false
+        if (a == 203 && b == 0 && c == 113) return false
         return true
     }
 
     private fun isPublicIpv6(bytes: ByteArray): Boolean {
         if (bytes.size != 16) return false
-        // Global unicast allocation is within 2000::/3. This rejects unspecified,
-        // loopback, link-local, unique-local, multicast and IPv4-mapped addresses.
         val first = bytes[0].toInt() and 0xff
         if ((first and 0xe0) != 0x20) return false
 
@@ -86,12 +93,10 @@ object UrlPolicy {
         val third = bytes[2].toInt() and 0xff
         val fourth = bytes[3].toInt() and 0xff
 
-        // Exclude special transition/documentation allocations with embedded or
-        // non-routable semantics, even though they fall within broad global space.
-        if (first == 0x20 && second == 0x01 && third == 0x00 && fourth == 0x00) return false // Teredo.
-        if (first == 0x20 && second == 0x01 && third == 0x00 && (fourth and 0xf0) == 0x20) return false // ORCHIDv2.
-        if (first == 0x20 && second == 0x01 && third == 0x0d && fourth == 0xb8) return false // Documentation.
-        if (first == 0x20 && second == 0x02) return false // 6to4 transition.
+        if (first == 0x20 && second == 0x01 && third == 0x00 && fourth == 0x00) return false
+        if (first == 0x20 && second == 0x01 && third == 0x00 && (fourth and 0xf0) == 0x20) return false
+        if (first == 0x20 && second == 0x01 && third == 0x0d && fourth == 0xb8) return false
+        if (first == 0x20 && second == 0x02) return false
         return true
     }
 
