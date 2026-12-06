@@ -41,7 +41,7 @@ fun DynamicPageWebView(
     val webView = remember(url) {
         createSecureDynamicWebView(
             context, url,
-            onPageFinished = { pageFinished.value.invoke() },
+            onRendered = { pageFinished.value.invoke() },
             onPageError = { pageError.value.invoke(it) }
         )
     }
@@ -49,7 +49,6 @@ fun DynamicPageWebView(
         webViewReady.value.invoke(webView)
         onDispose {
             webView.stopLoading()
-            webView.loadUrl("about:blank")
             webView.removeAllViews()
             webView.destroy()
             webViewReady.value.invoke(null)
@@ -62,7 +61,7 @@ fun DynamicPageWebView(
 private fun createSecureDynamicWebView(
     context: Context,
     initialUrl: String,
-    onPageFinished: () -> Unit,
+    onRendered: () -> Unit,
     onPageError: (String) -> Unit
 ): WebView {
     val webView = WebView(context)
@@ -89,7 +88,8 @@ private fun createSecureDynamicWebView(
                 !DynamicPageUrlPolicy.isSameOriginNavigation(request.url.toString(), initialUrl)
 
         override fun shouldInterceptRequest(view: WebView, request: WebResourceRequest): WebResourceResponse? {
-            if (!isPublicWebResource(request.url.toString(), publicHostCache)) {
+            if ((request.isForMainFrame && !DynamicPageUrlPolicy.isSameOriginNavigation(request.url.toString(), initialUrl)) ||
+                !isPublicWebResource(request.url.toString(), publicHostCache)) {
                 return WebResourceResponse(
                     "text/plain", "UTF-8", 403, "Blocked by SetuSfera network policy",
                     mapOf("Cache-Control" to "no-store"), ByteArrayInputStream(ByteArray(0))
@@ -106,7 +106,7 @@ private fun createSecureDynamicWebView(
         }
 
         override fun onPageFinished(view: WebView, url: String) {
-            if (DynamicPageUrlPolicy.isSameOriginNavigation(url, initialUrl)) onPageFinished()
+            if (DynamicPageUrlPolicy.isSameOriginNavigation(url, initialUrl)) onRendered()
         }
 
         override fun onReceivedSslError(view: WebView, handler: SslErrorHandler, error: SslError) {
