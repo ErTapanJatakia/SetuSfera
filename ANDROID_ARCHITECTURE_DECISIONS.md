@@ -3,7 +3,7 @@
 **Status:** Proposed architecture accepted for implementation planning; toolchain pinning remains open.  
 **Date:** 2026-12-06  
 **Product:** Native Android APK, RuStore target  
-**Application ID:** Provisional placeholder only; final namespace to be confirmed before release signing.
+**Application ID:** Approved production package ID: `com.setusfera.app`.
 
 ## ADR-001 — Native Android implementation
 
@@ -83,11 +83,9 @@ Reference:
 
 **Excluded from initial scope:** CAPTCHA solving, fingerprint spoofing, stealth automation, Cloudflare bypass, proxy rotation for evasion, residential proxy services and remote browser/CDP control. These are not necessary to deliver a capable local extraction/crawling tool and would introduce material legal, safety, privacy and cost risks.
 
-## ADR-008 — Original SetuSfera content and licensing
+## ADR-008 — Independent product identity and original implementation
 
-**Decision:** Implement independently and write original product copy. Preserve current documentation as reference, but do not ship upstream-derived prose, code examples, sponsor copy, branding or assets. Apply All Rights Reserved only to original SetuSfera work; include required notices for every third-party dependency.
-
-See `PROVENANCE_AND_LICENSE_REVIEW.md`.
+**Decision:** SetuSfera is an independent Android product. It has no upstream application, framework, service, branding, or implementation dependency and makes no affiliation claim. All app code, product copy, UI, help content, tests and original assets are developed specifically for SetuSfera. Existing repository material is migration input only and must be reviewed and rewritten before becoming app-facing content. Apply All Rights Reserved to original SetuSfera work; include required notices for every third-party library actually shipped.
 
 ## ADR-009 — Localization and adaptive UI
 
@@ -104,7 +102,7 @@ See `PROVENANCE_AND_LICENSE_REVIEW.md`.
 - WorkManager stable: 2.12.0.
 - Compose UI/Foundation/Runtime stable line: 1.13.1; Material 3 stable line: 1.5.0.
 
-Pinned for the initial foundation build: Gradle 9.6.0, JDK 17, AGP built-in Kotlin/KGP 2.2.10, Compose compiler plugin 2.2.10, KSP 2.3.4, compileSdk 36, targetSdk 36 and minSdk 24. AGP 9.5 requires Gradle 9.6.0 and JDK 17. Recheck RuStore compatibility at submission time. Application ID `com.setusfera.app` is a provisional development namespace only.
+Pinned for the initial foundation build: Gradle 9.6.0, JDK 17, AGP built-in Kotlin/KGP 2.2.10, Compose compiler plugin 2.2.10, KSP 2.3.4, compileSdk API 37 (SDK platform 37.2), targetSdk 36 and minSdk 24. AGP 9.5 requires Gradle 9.6.0 and JDK 17. Recheck RuStore compatibility at submission time. Application ID `com.setusfera.app` is approved.
 
 References:
 - https://developer.android.com/reference/tools/gradle-api
@@ -115,7 +113,7 @@ References:
 
 ## Initial project scaffold
 
-The first scaffold is implemented as a single `:app` module with packages kept simple until domain boundaries and test needs justify splitting into `core/*` Gradle modules. The build uses AGP 9.5.3, Gradle 9.6.0, JDK 17, built-in Kotlin/KGP 2.2.10, Compose compiler plugin 2.2.10 and KSP 2.3.4. The application ID is currently a provisional placeholder.
+The first scaffold is implemented as a single `:app` module with packages kept simple until domain boundaries and test needs justify splitting into `core/*` Gradle modules. The build uses AGP 9.5.3, Gradle 9.6.0, JDK 17, built-in Kotlin/KGP 2.2.10, Compose compiler plugin 2.2.10 and KSP 2.3.4. The approved application ID is `com.setusfera.app`.
 
 ## Planned module layout
 
