@@ -1,46 +1,46 @@
 # SetuSfera
 
-> A new project, taking shape.
+**Intelligent Web Scraping for Android**
 
-Welcome to **SetuSfera** — the starting point for the project's documentation, development, and collaboration.
+SetuSfera is a standalone Android application intended to help users retrieve, render, inspect, extract, organise, and export information from websites.
 
-## Overview
+## Product direction
 
-This repository is the home for SetuSfera. The project's purpose, target users, core capabilities, and technical approach will be documented here as they are finalized.
+- Android application only; APK distribution target: RuStore.
+- On-device execution and local storage wherever practical.
+- No proprietary backend, hosted service, or mandatory account.
+- No paid APIs, subscriptions, cloud infrastructure, or online hosting.
+- User-controlled scraping with configurable limits and responsible request behaviour.
 
-## Project Status
+## Current status
 
-- [x] Repository created
-- [x] Starter README prepared
-- [ ] Project scope and objectives documented
-- [ ] Technology stack selected
-- [ ] Initial implementation added
-- [ ] Testing and release process established
+**Product reset / feasibility stage.** The previous repository contents have been retired from the active project tree. No Android application implementation is currently included. See [FEASIBILITY_REPORT.md](FEASIBILITY_REPORT.md).
 
-## Getting Started
+## Intended capabilities
 
-There is no application or build process documented yet. Once implementation is added, document prerequisites, setup, build, run, and test instructions here.
+1. Enter a website URL and retrieve its page.
+2. Render JavaScript-driven pages in an Android browser component.
+3. Inspect page content and extract text, links, tables, metadata, and selected elements.
+4. Support reusable extraction rules and multi-page crawling with safety limits.
+5. Save projects and results locally.
+6. Export supported results to common local file formats.
+7. Provide clear progress, errors, request controls, and privacy settings.
 
-## Roadmap
+Feature availability will be confirmed through implementation and testing. Access controls, authentication, paywalls, CAPTCHAs, and anti-bot protections must not be treated as guaranteed bypass targets.
 
-1. Define the problem SetuSfera will solve.
-2. Establish product scope and requirements.
-3. Select a maintainable technology stack.
-4. Implement the first working version.
-5. Add automated checks, documentation, and release guidance.
+## Engineering principles
 
-## Contributing
+- Kotlin-first native Android implementation.
+- Offline-capable project and result management.
+- Network access only when the user requests a website operation.
+- No telemetry or analytics by default.
+- No secrets embedded in the APK.
+- Respect applicable law, website terms, robots policies, and rate limits.
 
-Contribution guidelines will be added when the development workflow is established. Keep changes focused and never commit credentials, secrets, or personal data.
+## Build and release
 
-## Security
+Build instructions will be added when the Android Gradle project is introduced. Release APKs will be built and signed using owner-controlled signing material. Never commit keystores, passwords, signing keys, or generated private credentials.
 
-A dedicated vulnerability reporting process will be documented when project requirements are established.
+## Ownership
 
-## License
-
-No license has been selected yet. Unless and until a license is added, all rights remain with the repository owner and reuse is not granted by this README.
-
----
-
-*Starter documentation — replace planning notes with verified project-specific information as SetuSfera develops.*
+SetuSfera is proprietary. All rights are reserved. No permission to copy, modify, redistribute, or create derivative works is granted except where the owner provides written permission.
