@@ -6,10 +6,10 @@ plugins {
 
 android {
     namespace = "com.setusfera.app"
-    compileSdk = 36
+    compileSdk = 37
 
     defaultConfig {
-        applicationId = "com.setusfera.app" // Provisional; confirm before production signing.
+        applicationId = "com.setusfera.app"
         minSdk = 24
         targetSdk = 36
         versionCode = 1
