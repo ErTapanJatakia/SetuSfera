@@ -33,11 +33,10 @@ object HistoryExportFormatter {
         append("</extractions>\n")
     }
 
-    private fun recordJson(run: ExtractionRunEntity): String =
-        "{\"id\":${run.id},\"sourceUrl\":\"${jsonEscape(run.sourceUrl)}\","
-            + "\"pageTitle\":\"${jsonEscape(run.pageTitle)}\",\"selector\":\"${jsonEscape(run.selector)}\","
-            + "\"httpStatus\":${run.httpStatus},\"createdAt\":${run.createdAt},"
-            + "\"results\":${if (run.resultsJson.isBlank()) "[]" else run.resultsJson}}"
+    private fun recordJson(run: ExtractionRunEntity): String {
+        val results = run.resultsJson.takeIf { it.isNotBlank() } ?: "[]"
+        return """{"id":${run.id},"sourceUrl":"${jsonEscape(run.sourceUrl)}","pageTitle":"${jsonEscape(run.pageTitle)}","selector":"${jsonEscape(run.selector)}","httpStatus":${run.httpStatus},"createdAt":${run.createdAt},"results":$results}"""
+    }
 
     private fun jsonEscape(value: String): String = buildString {
         value.forEach { char ->

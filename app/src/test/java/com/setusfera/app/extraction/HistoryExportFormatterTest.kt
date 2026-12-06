@@ -33,4 +33,9 @@ class HistoryExportFormatterTest {
         assertTrue(HistoryExportFormatter.json(emptyList()).trim() == "[]")
         assertTrue(HistoryExportFormatter.xml(emptyList()).contains("<extractions>"))
     }
+
+    @Test fun blankResultsAreExportedAsAnEmptyArray() {
+        val record = records.single().copy(resultsJson = " ")
+        assertTrue(HistoryExportFormatter.json(listOf(record)).contains("\"results\":[]"))
+    }
 }
