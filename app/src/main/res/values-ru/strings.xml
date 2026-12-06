@@ -42,4 +42,7 @@
     <string name="extract_regex_help">Пример: \\s+ для нормализации пробелов</string>
     <string name="extract_replacement_label">Замена Regex</string>
     <string name="export_title">Экспорт последних результатов</string>
+    <string name="profile_delete">Удалить</string>
+    <string name="history_saved_count">Сохранено извлечений: %1$d</string>
+    <string name="history_export_title">Экспорт всей истории</string>
 </resources>

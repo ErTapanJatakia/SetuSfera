@@ -48,6 +48,7 @@ import androidx.compose.ui.unit.dp
 import com.setusfera.app.data.ExtractionRunEntity
 import com.setusfera.app.data.SelectorProfileEntity
 import com.setusfera.app.data.SetuSferaDatabase
+import com.setusfera.app.extraction.HistoryExportFormatter
 import com.setusfera.app.extraction.HtmlExtractor
 import com.setusfera.app.extraction.HttpPageFetcher
 import com.setusfera.app.extraction.UrlPolicy
@@ -272,8 +273,19 @@ private fun ExtractionScreen(modifier: Modifier = Modifier, database: SetuSferaD
         if (profiles.isNotEmpty()) {
             Text(stringResource(R.string.profile_list_title), style = MaterialTheme.typography.titleMedium)
             profiles.forEach { profile ->
-                TextButton(onClick = { selector = profile.selector }, modifier = Modifier.fillMaxWidth()) {
-                    Text("${profile.name} — ${profile.selector}")
+                androidx.compose.foundation.layout.Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    TextButton(onClick = {
+                        selector = profile.selector
+                        profileName = profile.name
+                    }, modifier = Modifier.weight(1f)) {
+                        Text("${profile.name} — ${profile.selector}")
+                    }
+                    TextButton(onClick = {
+                        scope.launch { database.selectorProfileDao().deleteById(profile.id) }
+                    }) { Text(stringResource(R.string.profile_delete)) }
                 }
             }
         }
@@ -300,12 +312,32 @@ private fun ExtractionScreen(modifier: Modifier = Modifier, database: SetuSferaD
 private fun DataScreen(modifier: Modifier = Modifier, database: SetuSferaDatabase) {
     val runs by database.extractionRunDao().observeAll().collectAsState(initial = emptyList())
     val scope = rememberCoroutineScope()
+    val context = LocalContext.current
+    val exportJson = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
+        if (uri != null) scope.launch { runCatching { context.contentResolver.openOutputStream(uri)?.bufferedWriter()?.use { it.write(HistoryExportFormatter.json(runs)) } } }
+    }
+    val exportJsonl = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/x-ndjson")) { uri ->
+        if (uri != null) scope.launch { runCatching { context.contentResolver.openOutputStream(uri)?.bufferedWriter()?.use { it.write(HistoryExportFormatter.jsonl(runs)) } } }
+    }
+    val exportCsv = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("text/csv")) { uri ->
+        if (uri != null) scope.launch { runCatching { context.contentResolver.openOutputStream(uri)?.bufferedWriter()?.use { it.write(HistoryExportFormatter.csv(runs)) } } }
+    }
+    val exportXml = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/xml")) { uri ->
+        if (uri != null) scope.launch { runCatching { context.contentResolver.openOutputStream(uri)?.bufferedWriter()?.use { it.write(HistoryExportFormatter.xml(runs)) } } }
+    }
     Column(modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Text(stringResource(R.string.data_title), style = MaterialTheme.typography.headlineMedium)
         if (runs.isEmpty()) {
             Text(stringResource(R.string.history_empty), style = MaterialTheme.typography.bodyMedium)
         } else {
-            Text("${runs.size} saved extraction(s)", style = MaterialTheme.typography.labelLarge)
+            Text(stringResource(R.string.history_saved_count, runs.size), style = MaterialTheme.typography.labelLarge)
+            Text(stringResource(R.string.history_export_title), style = MaterialTheme.typography.titleSmall)
+            androidx.compose.foundation.layout.Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                TextButton(onClick = { exportJson.launch("setusfera-history.json") }) { Text("JSON") }
+                TextButton(onClick = { exportJsonl.launch("setusfera-history.jsonl") }) { Text("JSONL") }
+                TextButton(onClick = { exportCsv.launch("setusfera-history.csv") }) { Text("CSV") }
+                TextButton(onClick = { exportXml.launch("setusfera-history.xml") }) { Text("XML") }
+            }
             LazyColumn(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 items(runs, key = { it.id }) { run ->
                     val values = remember(run.id, run.resultsJson) {

@@ -1,0 +1,36 @@
+package com.setusfera.app.extraction
+
+import com.setusfera.app.data.ExtractionRunEntity
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class HistoryExportFormatterTest {
+    private val records = listOf(
+        ExtractionRunEntity(1, "https://example.org/a?x=1&y=2", "A \"title\"", "h1", 200,
+            "[\"one\",\"two\"]", 1000L)
+    )
+
+    @Test fun jsonIncludesRecordMetadataAndResults() {
+        val output = HistoryExportFormatter.json(records)
+        assertTrue(output.contains("\"sourceUrl\":\"https://example.org/a?x=1&y=2\""))
+        assertTrue(output.contains("\"results\":[\"one\",\"two\"]"))
+        assertTrue(output.contains("A \\\"title\\\""))
+    }
+
+    @Test fun csvEscapesQuotesAndIncludesAllFields() {
+        val output = HistoryExportFormatter.csv(records)
+        assertTrue(output.contains("\"A \"\"title\"\"\""))
+        assertTrue(output.contains("https://example.org/a?x=1&y=2"))
+    }
+
+    @Test fun xmlEscapesMarkupCharacters() {
+        val output = HistoryExportFormatter.xml(records)
+        assertTrue(output.contains("x=1&amp;y=2"))
+        assertTrue(output.contains("A &quot;title&quot;"))
+    }
+
+    @Test fun emptyHistoryProducesValidEmptyContainers() {
+        assertTrue(HistoryExportFormatter.json(emptyList()).trim() == "[]")
+        assertTrue(HistoryExportFormatter.xml(emptyList()).contains("<extractions>"))
+    }
+}

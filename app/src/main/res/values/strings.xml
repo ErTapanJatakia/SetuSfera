@@ -42,4 +42,7 @@
     <string name="extract_regex_help">Example: \\s+ to normalize whitespace</string>
     <string name="extract_replacement_label">Regex replacement</string>
     <string name="export_title">Export latest results</string>
+    <string name="profile_delete">Delete</string>
+    <string name="history_saved_count">%1$d saved extraction(s)</string>
+    <string name="history_export_title">Export complete history</string>
 </resources>
