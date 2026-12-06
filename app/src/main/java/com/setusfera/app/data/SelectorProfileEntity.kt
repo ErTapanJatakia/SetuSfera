@@ -9,5 +9,6 @@ data class SelectorProfileEntity(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
     val name: String,
     val selector: String,
+    val structuredDefinitions: String? = null,
     val createdAt: Long = System.currentTimeMillis()
 )

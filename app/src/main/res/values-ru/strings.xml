@@ -34,6 +34,12 @@
     <string name="profile_list_title">Сохранённые профили селекторов</string>
     <string name="history_empty">История извлечений пуста. Успешные результаты появятся здесь.</string>
     <string name="history_status">HTTP %1$d · результатов: %2$d</string>
+    <string name="extract_single_mode">Один селектор</string>
+    <string name="extract_structured_mode">Структурированные поля</string>
+    <string name="structured_definitions_label">Определения полей</string>
+    <string name="structured_definitions_help">Одно поле в строке: name | CSS-селектор [| text] или name | CSS-селектор | attribute | attribute_name. Строки с # игнорируются.</string>
+    <string name="structured_results_title">Структурированные результаты</string>
+    <string name="structured_no_values">Совпадений для этого поля нет.</string>
     <string name="extract_mode_label">Режим извлечения</string>
     <string name="extract_mode_text">Текст</string>
     <string name="extract_mode_attribute">Атрибут</string>

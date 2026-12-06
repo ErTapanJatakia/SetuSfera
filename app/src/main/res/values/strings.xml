@@ -34,6 +34,12 @@
     <string name="profile_list_title">Saved selector profiles</string>
     <string name="history_empty">No extraction history yet. Successful extractions will appear here.</string>
     <string name="history_status">HTTP %1$d · %2$d result(s)</string>
+    <string name="extract_single_mode">Single selector</string>
+    <string name="extract_structured_mode">Structured fields</string>
+    <string name="structured_definitions_label">Field definitions</string>
+    <string name="structured_definitions_help">One field per line: name | CSS selector [| text] or name | CSS selector | attribute | attribute_name. Lines starting with # are comments.</string>
+    <string name="structured_results_title">Structured results</string>
+    <string name="structured_no_values">No matches for this field.</string>
     <string name="extract_mode_label">Extraction mode</string>
     <string name="extract_mode_text">Text</string>
     <string name="extract_mode_attribute">Attribute</string>

@@ -52,10 +52,12 @@ import com.setusfera.app.extraction.HistoryExportFormatter
 import com.setusfera.app.extraction.HtmlExtractor
 import com.setusfera.app.extraction.HttpPageFetcher
 import com.setusfera.app.extraction.UrlPolicy
+import com.setusfera.app.extraction.StructuredHtmlExtractor
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.json.JSONArray
+import org.json.JSONObject
 import java.text.DateFormat
 import java.util.Date
 
@@ -162,6 +164,9 @@ private fun HomeScreen(modifier: Modifier = Modifier) {
 private fun ExtractionScreen(modifier: Modifier = Modifier, database: SetuSferaDatabase) {
     var url by rememberSaveable { mutableStateOf("") }
     var selector by rememberSaveable { mutableStateOf("title") }
+    var structuredMode by rememberSaveable { mutableStateOf(false) }
+    var structuredDefinitions by rememberSaveable { mutableStateOf("title | h1\nlinks | article a | text\nurls | article a | attribute | href") }
+    var structuredResults by remember { mutableStateOf<Map<String, List<String>>>(emptyMap()) }
     var profileName by rememberSaveable { mutableStateOf("") }
     var extractionMode by rememberSaveable { mutableStateOf("text") }
     var attributeName by rememberSaveable { mutableStateOf("href") }
@@ -194,9 +199,21 @@ private fun ExtractionScreen(modifier: Modifier = Modifier, database: SetuSferaD
         OutlinedTextField(value = url, onValueChange = { url = it }, modifier = Modifier.fillMaxWidth(),
             label = { Text(stringResource(R.string.extract_url_label)) },
             placeholder = { Text("https://example.com") }, singleLine = true)
-        OutlinedTextField(value = selector, onValueChange = { selector = it },
-            modifier = Modifier.fillMaxWidth(), label = { Text(stringResource(R.string.extract_selector_label)) },
-            supportingText = { Text(stringResource(R.string.extract_selector_help)) }, singleLine = true)
+        androidx.compose.foundation.layout.Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            androidx.compose.material3.FilterChip(selected = !structuredMode,
+                onClick = { structuredMode = false }, label = { Text(stringResource(R.string.extract_single_mode)) })
+            androidx.compose.material3.FilterChip(selected = structuredMode,
+                onClick = { structuredMode = true }, label = { Text(stringResource(R.string.extract_structured_mode)) })
+        }
+        if (structuredMode) {
+            OutlinedTextField(value = structuredDefinitions, onValueChange = { structuredDefinitions = it },
+                modifier = Modifier.fillMaxWidth(), minLines = 5, label = { Text(stringResource(R.string.structured_definitions_label)) },
+                supportingText = { Text(stringResource(R.string.structured_definitions_help)) })
+        } else {
+            OutlinedTextField(value = selector, onValueChange = { selector = it },
+                modifier = Modifier.fillMaxWidth(), label = { Text(stringResource(R.string.extract_selector_label)) },
+                supportingText = { Text(stringResource(R.string.extract_selector_help)) }, singleLine = true)
+        }
         Text(stringResource(R.string.extract_mode_label), style = MaterialTheme.typography.labelLarge)
         androidx.compose.foundation.layout.Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             androidx.compose.material3.FilterChip(
@@ -231,24 +248,37 @@ private fun ExtractionScreen(modifier: Modifier = Modifier, database: SetuSferaD
             loading = true
             message = null
             extracted = emptyList()
+            structuredResults = emptyMap()
             scope.launch {
                 try {
                     val page = withContext(Dispatchers.IO) { HttpPageFetcher().fetch(validated.getOrThrow()) }
-                    val values = withContext(Dispatchers.Default) { HtmlExtractor.extractValues(page.html, selector, extractionMode, attributeName, regexPattern, regexReplacement) }
                     val title = withContext(Dispatchers.Default) { HtmlExtractor.pageTitle(page.html) }
+                    val structured = if (structuredMode) withContext(Dispatchers.Default) {
+                        StructuredHtmlExtractor.extractFromDefinitions(page.html, structuredDefinitions)
+                    } else emptyMap()
+                    val values = if (structuredMode) structured.values.flatten() else withContext(Dispatchers.Default) {
+                        HtmlExtractor.extractValues(page.html, selector, extractionMode, attributeName, regexPattern, regexReplacement)
+                    }
+                    val structuredJson = if (structuredMode) JSONObject().apply {
+                        structured.forEach { (field, items) -> put(field, JSONArray(items)) }
+                    }.toString() else null
+                    val savedSelector = if (structuredMode) structuredDefinitions.trim() else selector.trim()
                     withContext(Dispatchers.IO) {
                         database.extractionRunDao().insert(
                             ExtractionRunEntity(
                                 sourceUrl = page.finalUrl,
                                 pageTitle = title,
-                                selector = selector.trim(),
+                                selector = savedSelector,
                                 httpStatus = page.statusCode,
-                                resultsJson = JSONArray(values).toString()
+                                resultsJson = JSONArray(values).toString(),
+                                structuredResultsJson = structuredJson,
+                                extractionType = if (structuredMode) "structured" else "simple"
                             )
                         )
                     }
                     pageTitle = title
                     extracted = values
+                    structuredResults = structured
                     message = if (values.isEmpty()) context.getString(R.string.extract_no_matches)
                     else context.getString(R.string.extract_success, values.size, page.statusCode)
                 } catch (error: Exception) {
@@ -265,7 +295,8 @@ private fun ExtractionScreen(modifier: Modifier = Modifier, database: SetuSferaD
         Button(onClick = {
             scope.launch {
                 database.selectorProfileDao().save(
-                    SelectorProfileEntity(name = profileName.trim(), selector = selector.trim())
+                    SelectorProfileEntity(name = profileName.trim(), selector = selector.trim(),
+                        structuredDefinitions = if (structuredMode) structuredDefinitions.trim() else null)
                 )
                 profileName = ""
                 message = context.getString(R.string.profile_saved)
@@ -282,6 +313,8 @@ private fun ExtractionScreen(modifier: Modifier = Modifier, database: SetuSferaD
                 ) {
                     TextButton(onClick = {
                         selector = profile.selector
+                        structuredMode = profile.structuredDefinitions != null
+                        profile.structuredDefinitions?.let { structuredDefinitions = it }
                         profileName = profile.name
                     }, modifier = Modifier.weight(1f)) {
                         Text("${profile.name} — ${profile.selector}")
@@ -303,6 +336,18 @@ private fun ExtractionScreen(modifier: Modifier = Modifier, database: SetuSferaD
             }
         }
         if (pageTitle.isNotBlank()) Text(pageTitle, style = MaterialTheme.typography.titleLarge)
+        if (structuredResults.isNotEmpty()) {
+            Text(stringResource(R.string.structured_results_title), style = MaterialTheme.typography.titleMedium)
+            structuredResults.forEach { (field, values) ->
+                Card(Modifier.fillMaxWidth()) {
+                    Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Text(field, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
+                        values.forEach { Text(it, style = MaterialTheme.typography.bodyMedium) }
+                        if (values.isEmpty()) Text(stringResource(R.string.structured_no_values), style = MaterialTheme.typography.bodySmall)
+                    }
+                }
+            }
+        }
         extracted.forEachIndexed { index, value ->
             Card(Modifier.fillMaxWidth()) { Text("${index + 1}. $value", Modifier.padding(14.dp)) }
         }
