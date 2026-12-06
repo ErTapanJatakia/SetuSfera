@@ -205,7 +205,7 @@ A candidate register is recorded in `ANDROID_DEPENDENCY_REGISTER.md`. Current st
 - AGP built-in Kotlin (KGP 2.2.10) with Compose compiler plugin 2.2.10.
 - KSP 2.3.4; Compose BOM 2026.11.01; Activity Compose 1.13.0.
 - Room 2.8.5; WorkManager 2.12.0; jsoup 1.24.1; core-library desugaring 2.0.3.
-- compileSdk/targetSdk 37; minSdk 24 (WorkManager 2.12.0 requirement).
+- compileSdk/targetSdk 36; minSdk 24 (WorkManager 2.12.0 requirement).
 - Application ID `com.setusfera.app` is a development placeholder only and must be confirmed before production signing.
 
 ### Updated phase status

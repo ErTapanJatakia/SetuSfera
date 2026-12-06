@@ -36,7 +36,7 @@ Official version/license references:
 | Proxy/stealth/fingerprint/CAPTCHA packages | Excluded from the initial product scope and not required for legitimate, bounded extraction. |
 | Analytics, crash reporting, ads, paid APIs | Not required; avoid telemetry and recurring services by default. |
 
-## 3. Build toolchain lock (foundation baseline)\n\n- AGP 9.5.3\n- Gradle 9.6.0 (minimum required by AGP 9.5)\n- JDK 17\n- AGP built-in Kotlin / KGP 2.2.10\n- Kotlin Compose compiler plugin 2.2.10\n- KSP 2.3.4\n- compileSdk 37 / targetSdk 37 / minSdk 24\n- Application ID `com.setusfera.app` is provisional and must be confirmed before production signing.\n\nReferences: https://developer.android.com/build/releases/about-agp and https://developer.android.com/build/migrate-to-built-in-kotlin\n\n## 4. Native platform APIs preferred over third-party dependencies
+## 3. Build toolchain lock (foundation baseline)\n\n- AGP 9.5.3\n- Gradle 9.6.0 (minimum required by AGP 9.5)\n- JDK 17\n- AGP built-in Kotlin / KGP 2.2.10\n- Kotlin Compose compiler plugin 2.2.10\n- KSP 2.3.4\n- compileSdk 36 / targetSdk 36 / minSdk 24\n- Application ID `com.setusfera.app` is provisional and must be confirmed before production signing.\n\nReferences: https://developer.android.com/build/releases/about-agp and https://developer.android.com/build/migrate-to-built-in-kotlin\n\n## 4. Native platform APIs preferred over third-party dependencies
 
 - Android WebView for JavaScript page rendering.
 - Android Storage Access Framework for user-selected export destinations.

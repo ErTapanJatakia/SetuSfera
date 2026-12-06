@@ -35,7 +35,7 @@ The initial release will not promise CAPTCHA solving, anti-bot bypass, stealth/f
 
 - JDK 17
 - Gradle 9.6.0
-- Android SDK Platform 37
+- Android SDK Platform 36
 - Android Build Tools 36.0.0
 
 Build a debug APK:

@@ -104,7 +104,7 @@ See `PROVENANCE_AND_LICENSE_REVIEW.md`.
 - WorkManager stable: 2.12.0.
 - Compose UI/Foundation/Runtime stable line: 1.13.1; Material 3 stable line: 1.5.0.
 
-Pinned for the initial foundation build: Gradle 9.6.0, JDK 17, AGP built-in Kotlin/KGP 2.2.10, Compose compiler plugin 2.2.10, KSP 2.3.4, compileSdk 37, targetSdk 37 and minSdk 24. AGP 9.5 requires Gradle 9.6.0 and JDK 17. Recheck RuStore compatibility at submission time. Application ID `com.setusfera.app` is a provisional development namespace only.
+Pinned for the initial foundation build: Gradle 9.6.0, JDK 17, AGP built-in Kotlin/KGP 2.2.10, Compose compiler plugin 2.2.10, KSP 2.3.4, compileSdk 36, targetSdk 36 and minSdk 24. AGP 9.5 requires Gradle 9.6.0 and JDK 17. Recheck RuStore compatibility at submission time. Application ID `com.setusfera.app` is a provisional development namespace only.
 
 References:
 - https://developer.android.com/reference/tools/gradle-api
