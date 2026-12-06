@@ -28,11 +28,11 @@
 | `assets/main_cover.png` | 297998 | Preserve original; inspect dimensions, attribution and branding suitability | Inventory only; content audit pending |
 | `assets/shell_curl.png` | 351213 | Preserve original; inspect dimensions, attribution and branding suitability | Inventory only; content audit pending |
 | `assets/spider_architecture.png` | 129746 | Preserve original; inspect dimensions, attribution and branding suitability | Inventory only; content audit pending |
-| `benchmarks.md` | 653 | Retain as upstream technical history; do not present as app release/performance claims | Key content inspected |
+| `benchmarks.md` | 653 | Retain as legacy technical reference material; do not present as app release/performance claims | Key content inspected |
 | `blog/index.md` | 7 | Retain pending file-specific content/provenance review | Inventory only; content audit pending |
 | `blog/posts/replacing-ai.md` | 7975 | Retain pending file-specific content/provenance review | Inventory only; content audit pending |
 | `blog/posts/why-mcp.md` | 1516 | Retain pending file-specific content/provenance review | Inventory only; content audit pending |
-| `changelog.md` | 75358 | Retain as upstream technical history; do not present as app release/performance claims | Key content inspected |
+| `changelog.md` | 75358 | Retain as legacy technical reference material; do not present as app release/performance claims | Key content inspected |
 | `cli/extract-commands.md` | 14806 | Preserve as technical reference; adapt only relevant app workflows | Key content inspected |
 | `cli/interactive-shell.md` | 7281 | Preserve as technical reference; adapt only relevant app workflows | Key content inspected |
 | `cli/overview.md` | 746 | Preserve as technical reference; adapt only relevant app workflows | Key content inspected |
@@ -404,7 +404,7 @@
 | `locales/zh/spiders/requests-responses.md` | 8595 | Preserve as translation reference; extract/adapt en-IN and ru-RU strings only | Inventory only; content audit pending |
 | `locales/zh/spiders/sessions.md` | 9202 | Preserve as translation reference; extract/adapt en-IN and ru-RU strings only | Inventory only; content audit pending |
 | `locales/zh/tutorials/migrating_from_beautifulsoup.md` | 8092 | Preserve as translation reference; extract/adapt en-IN and ru-RU strings only | Inventory only; content audit pending |
-| `migrating-to-v0.5.md` | 21093 | Retain as upstream technical history; do not present as app release/performance claims | Key content inspected |
+| `migrating-to-v0.5.md` | 21093 | Retain as legacy technical reference material; do not present as app release/performance claims | Key content inspected |
 | `overrides/api/python/material/class.html.jinja` | 322 | Retain as website provenance; not Android UI source | Key content inspected |
 | `overrides/api/python/material/languages/ar.html.jinja` | 1969 | Retain as website provenance; not Android UI source | Inventory only; content audit pending |
 | `overrides/api/python/material/languages/de.html.jinja` | 1546 | Retain as website provenance; not Android UI source | Inventory only; content audit pending |
@@ -458,13 +458,13 @@
 - The nine locale folders each contain 40 files. Existing language material remains preserved; only en-IN and ru-RU are target app locales.
 - The two SVG cover files are empty (0 bytes); preserve pending an explicit asset replacement decision.
 - The root `requirements.txt` describes documentation-site tooling, not app dependencies.
-- The upstream changelog documents Python framework capabilities and breaking changes. These are source requirements/reference material, not proof of a SetuSfera Android implementation.
+- The retained changelog describes historical Python tooling and is not a SetuSfera app release history or proof of Android implementation.
 - The sponsor/advertisement document is not automatically suitable for inclusion in the Android product.
 - This inventory does not grant permission to remove website documentation, translations, assets, or historical files. Any later archival must be additive and reversible.
 
 ## Next review actions
 
-1. Scan all 442 file contents for upstream names, third-party marks, external links, embedded sponsor copy, copyright notices, unsafe scraping claims, and stale Python-only instructions.
+1. Scan all 442 file contents for third-party names, third-party marks, external links, embedded sponsor copy, copyright notices, unsafe scraping claims, and stale Python-only instructions.
 2. Record source/license/attribution evidence for each reusable asset and dependency.
 3. Complete a separate string inventory for en-IN and ru-RU.
 4. Update each row's audit status only after the file's content has been inspected.
