@@ -28,8 +28,15 @@ object UrlPolicy {
             require(!isLocalHostname(asciiHost)) { "Local and private network hosts are blocked." }
             val port = uri.port
             require(port == -1 || port in 1..65535) { "The URL contains an invalid port." }
-            require(asciiHost == host.lowercase(Locale.ROOT) || IDN.toASCII(host).equals(asciiHost, true))
-            uri.toASCIIString()
+            buildString {
+                append(uri.scheme.lowercase(Locale.ROOT))
+                append("://")
+                append(asciiHost)
+                if (port != -1) append(":").append(port)
+                append(uri.rawPath.ifBlank { "/" })
+                uri.rawQuery?.let { append("?").append(it) }
+                uri.rawFragment?.let { append("#").append(it) }
+            }
         }
     }
 
