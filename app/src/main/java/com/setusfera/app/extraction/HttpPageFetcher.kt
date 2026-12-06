@@ -20,7 +20,7 @@ class HttpPageFetcher(
     private val maxResponseBytes: Int = 2 * 1024 * 1024,
     private val maxRedirects: Int = 5
 ) {
-    fun fetch(rawUrl: String, allowedHost: String? = null): FetchedPage {
+    fun fetch(rawUrl: String, allowedHost: String? = null, allowXml: Boolean = false): FetchedPage {
         var current = UrlPolicy.normalizeAndValidate(rawUrl).getOrThrow()
         repeat(maxRedirects + 1) { redirectCount ->
             if (Thread.currentThread().isInterrupted) throw InterruptedException("Fetch cancelled.")
@@ -41,7 +41,11 @@ class HttpPageFetcher(
                 readTimeout = readTimeoutMs
                 instanceFollowRedirects = false
                 useCaches = false
-                setRequestProperty("Accept", "text/html,application/xhtml+xml;q=0.9,*/*;q=0.1")
+                setRequestProperty(
+                    "Accept",
+                    if (allowXml) "application/xml,text/xml,application/xhtml+xml,text/html;q=0.8,*/*;q=0.1"
+                    else "text/html,application/xhtml+xml;q=0.9,*/*;q=0.1"
+                )
                 setRequestProperty("User-Agent", "SetuSfera-Android/0.1")
             }
             try {
@@ -61,10 +65,14 @@ class HttpPageFetcher(
                 }
                 require(status in 200..299) { "The server returned HTTP $status." }
                 val contentType = connection.contentType
-                require(contentType == null ||
+                val isHtml = contentType == null ||
                     contentType.contains("text/html", true) ||
-                    contentType.contains("application/xhtml+xml", true)) {
-                    "The response is not an HTML page."
+                    contentType.contains("application/xhtml+xml", true)
+                val isXml = allowXml && contentType != null &&
+                    (contentType.contains("application/xml", true) || contentType.contains("text/xml", true))
+                require(isHtml || isXml) {
+                    if (allowXml) "The response is not an HTML or XML document."
+                    else "The response is not an HTML page."
                 }
                 val stream = connection.inputStream
                 val bytes = stream.use { input ->
