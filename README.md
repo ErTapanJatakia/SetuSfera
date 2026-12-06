@@ -9,7 +9,7 @@ SetuSfera is an independently developed native Android application for phones an
 - Android application ID: `com.setusfera.app`
 - Distribution target: RuStore
 - Product scope: Android APK only
-- No affiliated upstream application, framework, service, or product dependency.
+- Independently developed; no affiliation, code dependency, or shared branding with another scraping product.
 
 ## Current engineering status
 
