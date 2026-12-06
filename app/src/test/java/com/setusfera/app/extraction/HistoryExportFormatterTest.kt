@@ -6,20 +6,20 @@ import org.junit.Test
 
 class HistoryExportFormatterTest {
     private val records = listOf(
-        ExtractionRunEntity(1, "https://example.org/a?x=1&y=2", "A \"title\"", "h1", 200,
-            "[\"one\",\"two\"]", 1000L)
+        ExtractionRunEntity(1, "https://example.org/a?x=1&y=2", "A \\"title\\"", "h1", 200,
+            "[\\"one\\",\\"two\\"]", 1000L)
     )
 
     @Test fun jsonIncludesRecordMetadataAndResults() {
         val output = HistoryExportFormatter.json(records)
-        assertTrue(output.contains("\"sourceUrl\":\"https://example.org/a?x=1&y=2\""))
-        assertTrue(output.contains("\"results\":[\"one\",\"two\"]"))
-        assertTrue(output.contains("A \\\"title\\\""))
+        assertTrue(output.contains("\\"sourceUrl\\":\\"https://example.org/a?x=1&y=2\\""))
+        assertTrue(output.contains("\\"results\\":[\\"one\\",\\"two\\"]"))
+        assertTrue(output.contains("A \\\\\\"title\\\\\\""))
     }
 
     @Test fun csvEscapesQuotesAndIncludesAllFields() {
         val output = HistoryExportFormatter.csv(records)
-        assertTrue(output.contains("\"A \"\"title\"\"\""))
+        assertTrue(output.contains("\\\"A \\"\\"title\\"\\"\\\""))
         assertTrue(output.contains("https://example.org/a?x=1&y=2"))
     }
 
@@ -61,6 +61,6 @@ class HistoryExportFormatterTest {
 
     @Test fun blankResultsAreExportedAsAnEmptyArray() {
         val record = records.single().copy(resultsJson = " ")
-        assertTrue(HistoryExportFormatter.json(listOf(record)).contains("\"results\":[]"))
+        assertTrue(HistoryExportFormatter.json(listOf(record)).contains("\\"results\\":[]"))
     }
 }
