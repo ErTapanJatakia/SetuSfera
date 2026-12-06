@@ -13,9 +13,9 @@ SetuSfera is an independently developed native Android application for phones an
 
 ## Current engineering status
 
-The repository has entered the native Android foundation phase. The current branch contains an initial Kotlin/Jetpack Compose application shell and a minimal Android build pipeline.
+The native Android shell and the first functional extraction workflow are implemented on the development branch. The current workflow validates a public HTTP/HTTPS URL, fetches a bounded HTML response, and extracts matching text using CSS selectors.
 
-The foundation build is not yet a functional scraping release. Live HTTP fetching, JavaScript page rendering, selector-based extraction, crawl orchestration, local job persistence and exports are being implemented in subsequent phases.
+This is an early engineering slice, not a release-ready scraping product. Local extraction history, reusable profiles, attribute and transformed extraction, JavaScript-rendered pages, crawl orchestration, durable job recovery and exports remain under development. Network policy and DNS handling require further security hardening before production use.
 
 ## Planned capabilities
 
@@ -34,7 +34,7 @@ The initial release will not promise CAPTCHA solving, anti-bot bypass, stealth/f
 ## Repository structure
 
 - `app/` — native Android application.
-- `gradle/` — centralized dependency versions.
+- `gradle/` — centralized dependency versions and build configuration.
 - `.github/workflows/` — minimal Android build verification.
 - Existing documentation directories — retained during migration as source material to be reviewed, rewritten and mapped to SetuSfera's independent Android feature set. They are not app source and will not be bundled into the APK.
 
@@ -57,7 +57,7 @@ Run unit tests:
 gradle --no-daemon :app:testDebugUnitTest
 ```
 
-The GitHub Actions workflow performs the same foundation build and publishes a short-retention debug APK artifact.
+The GitHub Actions workflow performs the same build and test verification and publishes a short-retention debug APK artifact after a successful run.
 
 ## Engineering records
 

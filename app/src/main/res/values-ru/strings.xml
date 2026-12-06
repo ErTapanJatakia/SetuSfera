@@ -16,9 +16,9 @@
     <string name="data_description">Просматривайте записи, удаляйте дубликаты и экспортируйте JSON, JSONL, CSV или XML.</string>
     <string name="settings_title">Настройки и конфиденциальность</string>
     <string name="settings_description">Управляйте языком, хранилищем, данными сеансов, сетевыми ограничениями и сроками хранения.</string>
-    <string name="foundation_status_title">Базовая сборка</string>
-    <string name="foundation_status_body">Формируется нативная оболочка Android. Загрузка страниц, извлечение данных и обход сайтов пока недоступны в этой базовой сборке.</string>
-    <string name="module_implementation_notice">Этот раздел входит в план приложения. Его движок и рабочие процессы будут реализованы на следующих этапах разработки.</string>
+    <string name="foundation_status_title">Первый сценарий извлечения реализован</string>
+    <string name="foundation_status_body">Реализованы базовая загрузка HTML-страницы и извлечение текста по CSS-селекторам. Локальная история, профили, динамический рендеринг, обход сайтов и экспорт ещё разрабатываются.</string>
+    <string name="module_implementation_notice">Этот модуль запланирован; его полный рабочий процесс ещё находится в разработке.</string>
     <string name="extract_workflow_intro">Укажите общедоступную веб-страницу и CSS-селектор, чтобы загрузить HTML и просмотреть найденный текст.</string>
     <string name="extract_url_label">URL страницы</string>
     <string name="extract_selector_label">CSS-селектор</string>
@@ -26,5 +26,6 @@
     <string name="extract_run_button">Загрузить и извлечь</string>
     <string name="extract_no_matches">Страница загружена, но селектор не вернул текстовых совпадений.</string>
     <string name="extract_success">Извлечено результатов: %1$d (HTTP %2$d).</string>
+    <string name="extract_failed">Не удалось загрузить или обработать страницу.</string>
     <string name="extract_local_notice">Запросы выполняются непосредственно на устройстве. Разрешены только общедоступные HTTP/HTTPS-узлы; локальные и частные адреса блокируются. Размер ответа и число перенаправлений ограничены.</string>
 </resources>
