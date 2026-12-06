@@ -1,0 +1,147 @@
+# SetuSfera Android Migration Plan
+
+**Status:** Planning baseline — in progress  
+**Product target:** Native Android application (APK) for RuStore  
+**Languages:** English (India) and Russian  
+**License policy:** All Rights Reserved  
+**Repository baseline:** `main` at `2803a02614f95064355080dc54b6e499fcb93af3`  
+**Planning branch:** `android-migration-planning`
+
+> This document records the migration strategy. It does not claim that the documented Python framework features are already implemented in an Android app. Existing repository content is preserved as source material until an explicit, evidence-backed migration decision is made.
+
+## 1. Non-negotiable delivery constraints
+
+- Deliver an Android APK only; no website or desktop release target.
+- Prefer free, locally executable/on-device capabilities. No paid APIs, paid hosting, or mandatory external backend.
+- Preserve existing documentation, assets, history, and useful feature specifications.
+- Do not delete or overwrite original material as a shortcut. Replacements must be additive or separately versioned until reviewed.
+- Support phones and tablets; localize the app for en-IN and ru-RU.
+- Use compliant crawling defaults: respect robots.txt where applicable, provide domain scope and rate limits, identify request behaviour, and make user authorization clear.
+- Treat anti-bot circumvention, CAPTCHA solving, stealth/fingerprint spoofing, and proxy rotation as out of scope for a safe general-purpose mobile product unless a later lawful, narrowly scoped requirement is approved. Do not promise bypass functionality.
+
+## 2. Repository baseline and evidence
+
+The restored baseline contains 442 tracked files across 130 directories (572 tree entries including directories), approximately 6.66 MB. It is predominantly documentation: 410 Markdown files, 19 Jinja templates, five PNGs, two SVGs, and a small number of HTML, JS, CSS, ICO, and TXT files.
+
+No Android manifest, Gradle build, Kotlin/Java application source, Python package source, or existing APK build pipeline was present in the inspected baseline. The root `requirements.txt` contains documentation-site tooling (Zensical/MkDocs-related packages and Black), not an Android runtime dependency set. Therefore the repository currently represents a substantial feature/documentation specification, not a working mobile application.
+
+The inspected history and baseline do not establish an earlier Android implementation. Historical review remains open until the repository-wide history audit is complete.
+
+### Known repository groups
+
+| Existing path/group | Current role | Migration treatment |
+|---|---|---|
+| Root README variants and overview | Project/site introduction and navigation | Rewrite the primary README for the Android product after architecture is approved; preserve translations as historical references and adapt relevant text |
+| `fetching/` | HTTP and browser fetching documentation | Retain as functional specification; map to Android HTTP and WebView capabilities |
+| `parsing/` | CSS/XPath/text/regex selection and adaptive extraction | Retain as specification; implement a practical Android-compatible selector/parser layer |
+| `spiders/` | Crawler architecture, sessions, scheduling, retries, exports | Retain as specification; map to bounded, user-controlled crawl jobs and durable local work |
+| `ai/` | MCP, agent skills, RAG workflows | Preserve as reference; evaluate optional local export/integration later; no server dependency |
+| `api-reference/` | Python API documentation | Preserve as historical reference; replace app-facing docs with Android domain/API documentation |
+| `cli/` | CLI and interactive shell | Preserve as reference; map suitable workflows to mobile UI; CLI itself is not an APK feature |
+| `locales/` | Nine documentation locales, 40 files each | Preserve; app target remains en-IN and ru-RU; extract/adapt relevant strings only |
+| `overrides/`, `stylesheets/` | Website templates and styles | Keep as historical reference; not Android UI source |
+| `assets/` | Existing images, icons, artwork and JS | Preserve originals; audit attribution, branding suitability, dimensions and empty SVGs before reuse |
+| `changelog.md` | Upstream framework release history | Retain as provenance/reference; do not represent upstream changes as SetuSfera app releases |
+| `migrating-to-v0.5.md`, benchmarks and tutorials | Python-framework migration/performance reference | Retain for technical context; do not use Python benchmark figures as Android performance claims |
+| `requirements.txt` | Documentation build dependencies | Retain for provenance; do not install as app dependencies |
+| `donate.md` | Sponsor/advertisement copy | Review and exclude from app-facing material unless rewritten and explicitly required |
+| Empty SVG assets | Zero-byte `cover_dark.svg` and `cover_light.svg` observed | Investigate; preserve until replacement decision |
+
+This is a group-level register, not yet the final 442-file line-by-line register. File-level classification and content/provenance review remain an active audit task.
+
+## 3. Feature preservation and Android feasibility
+
+| Documented capability | Android implementation candidate | Feasibility / qualification |
+|---|---|---|
+| HTTP GET/POST and headers | Android HTTP client with explicit timeouts, redirects, TLS validation and cancellation | High; no stealth/TLS impersonation promise |
+| Dynamic page rendering | Android WebView with JavaScript enabled per user/site policy | High; WebView is not full desktop Chromium/Playwright |
+| CSS selectors | HTML parser plus CSS selector engine | High |
+| XPath | Optional XPath-capable parser, subject to library size and license review | Medium-high |
+| Text, regex and attribute extraction | Native extraction engine over parsed DOM | High |
+| Structured extraction templates | Local visual rule/template editor and reusable extraction profiles | High |
+| Adaptive element tracking | Similarity scoring over labels, attributes, hierarchy and nearby text | Medium; must show confidence and require review when uncertain |
+| Link discovery and bounded crawling | Domain-scoped queue, canonical URL deduplication, depth/page limits | High |
+| Concurrency and throttling | Bounded coroutine workers, per-host limits, delays and backoff | High |
+| Pause/resume/checkpointing | Room/SQLite persisted crawl queue and job state | High |
+| Cookies and sessions | Per-profile cookie jar / WebView profile controls | Medium; careful isolation and user-visible controls required |
+| Proxy rotation | Not in initial release; later review only for lawful enterprise use | Deferred; avoid evasion positioning |
+| robots.txt | Parser/cache and policy enforcement before scheduling requests | High |
+| Sitemap/XML/CSV feeds | Native XML/CSV readers and feed discovery | High |
+| JSON/JSONL/CSV/XML export | Local file export via Android Storage Access Framework | High |
+| Response cache and replay | Bounded local cache with clear retention controls | High |
+| Crawl statistics and streaming progress | Local job events and UI dashboards | High |
+| Shopify-specific template | Generic public JSON/feed extraction templates instead of hard-coded platform assumptions | Medium; avoid fragile proprietary assumptions |
+| RAG-ready Markdown | Sanitized local HTML-to-Markdown conversion and file export | Medium-high |
+| MCP server / remote agent control | Not in initial APK; optional later local-only integration assessment | Deferred; no mandatory server |
+| Browser screenshots/network history | WebView-supported capture and limited request metadata where platform APIs allow | Partial; Android WebView does not expose all Playwright capabilities |
+| CAPTCHA solving / Cloudflare bypass / stealth | Excluded from baseline product scope | Not promised; legal, security and platform risk |
+
+## 4. Proposed Android architecture (subject to dependency and license validation)
+
+- **Language/build:** Kotlin, Android Gradle Plugin, Gradle Kotlin DSL.
+- **UI:** Jetpack Compose, Material 3, responsive phone/tablet layouts.
+- **Application layers:** UI/presentation → use cases → domain models → data/repository layer.
+- **Networking:** Android-compatible HTTP client with strict timeouts, cancellation and standard TLS validation.
+- **HTML parsing:** HTML5 parser with CSS selector support; XPath is an optional module only after compatibility and license review.
+- **Dynamic content:** Android WebView isolated behind a browser-rendering interface.
+- **Persistence:** Room/SQLite for profiles, extraction rules, jobs, queue state, history and preferences.
+- **Background execution:** WorkManager for deferrable/resumable jobs, with explicit foreground execution for long-running user-visible crawls where Android requires it.
+- **Concurrency:** Kotlin coroutines and bounded per-host dispatch.
+- **Exports:** Storage Access Framework; JSON/JSONL/CSV/XML.
+- **Localization:** Android resources for en-IN and ru-RU; locale selection and state persistence.
+- **Security:** Android Keystore for sensitive local values where needed; no embedded secrets; clear cookie/data deletion controls; safe URL validation; private-network/localhost access safeguards; export redaction controls.
+- **Testing:** JVM unit tests, parser/crawler integration tests, Android instrumentation tests, static analysis, reproducible release build and APK signature verification.
+
+No third-party dependency is approved by this plan. Library selection must verify Android compatibility, maintenance, license, minimum SDK, APK footprint, and zero-cost operation before inclusion.
+
+## 5. Proposed product modules
+
+1. **Home / Workspace:** recent jobs, saved profiles, quick extraction.
+2. **New Extraction:** URL entry, request settings, page preview, selectors and extraction preview.
+3. **Rule Builder:** CSS/text/attribute/regex selectors, field mapping, sample validation.
+4. **Crawler:** start URL, allowed domains, depth/page limits, rate limits, robots policy, queue and pause/resume.
+5. **Jobs:** live progress, logs, retry/cancel, checkpoint recovery and statistics.
+6. **Data:** records table, search/filter, deduplication and export.
+7. **Profiles:** headers, cookie/session profiles and extraction templates, with safe storage.
+8. **Settings:** language, theme, storage, privacy, retention, network safeguards and diagnostics.
+
+## 6. Phase-wise execution register
+
+| Phase | Workstream | Status | Exit evidence |
+|---|---|---|---|
+| 0 | Recovery and baseline protection | Complete | Restored main commit and preserved backup branches |
+| 1 | Repository/content/provenance audit | In progress | Complete file-level register, locale/template scan, asset and license review |
+| 2 | Feature inventory and Android feasibility | In progress | Traceable feature-to-implementation matrix with limitations |
+| 3 | Architecture and dependency approval | Pending | ADR, SDK/min-SDK decision, vetted dependencies and module design |
+| 4 | Native Android foundation | Pending | Gradle project, app shell, navigation, localization, persistence and CI |
+| 5 | Core scraping and extraction | Pending | HTTP, WebView, parsing, selector editor, extraction profiles and tests |
+| 6 | Crawler, persistence and export | Pending | Bounded jobs, robots policy, pause/resume, local data and export tests |
+| 7 | Hardening and release readiness | Pending | Security/privacy review, phone/tablet tests, signed APK and RuStore assets |
+
+## 7. Release gates
+
+- [ ] Complete file-level preservation/migration register.
+- [ ] Confirm source/documentation provenance and All Rights Reserved notice placement.
+- [ ] Approve Android architecture and dependency/license register.
+- [ ] Native app builds from a clean checkout.
+- [ ] en-IN and ru-RU UI complete.
+- [ ] Phone and tablet responsive validation.
+- [ ] HTTP, WebView, parsing, selector, crawl, checkpoint and export tests pass.
+- [ ] robots.txt, domain scope, rate limits, cancellation and privacy controls validated.
+- [ ] No paid API or mandatory backend.
+- [ ] Security review and APK static scan.
+- [ ] Release signing and signature verification.
+- [ ] RuStore listing materials and submission package prepared.
+- [ ] Final physical-device acceptance by owner.
+
+## 8. Immediate next execution batch
+
+1. Finish a repository-wide scan for external project names, upstream identity, sponsor/advertisement references, embedded links, code examples and license notices.
+2. Complete locale/template and asset audit without modifying originals.
+3. Generate the file-level register from the baseline tree and classify every tracked file.
+4. Validate candidate Android libraries and platform APIs, recording licenses and limitations.
+5. Produce an architecture decision record and then begin additive Android project scaffolding in a dedicated branch.
+
+## 9. User input / action
+
+**None required at this stage.** The user will be contacted only when a decision cannot safely be made from the repository evidence (for example, signing credentials, final branding approval, or a RuStore account action). Physical acceptance is deferred until the integrated release candidate is ready.
