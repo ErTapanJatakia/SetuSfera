@@ -3,8 +3,10 @@ package com.setusfera.app.extraction
 import com.setusfera.app.data.ExtractionRunEntity
 
 object HistoryExportFormatter {
-    fun json(runs: List<ExtractionRunEntity>): String =
-        runs.joinToString(prefix = "[\n", postfix = if (runs.isEmpty()) "]\n" else "\n]\n", separator = ",\n") { recordJson(it) }
+    fun json(runs: List<ExtractionRunEntity>): String {
+        if (runs.isEmpty()) return "[]"
+        return runs.joinToString(prefix = "[\n", postfix = "\n]\n", separator = ",\n") { recordJson(it) }
+    }
 
     fun jsonl(runs: List<ExtractionRunEntity>): String =
         runs.joinToString(separator = "\n", postfix = if (runs.isEmpty()) "" else "\n") { recordJson(it) }
