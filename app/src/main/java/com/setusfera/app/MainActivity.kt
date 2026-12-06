@@ -1,6 +1,7 @@
 package com.setusfera.app
 
 import android.os.Bundle
+import android.webkit.WebView
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -45,6 +46,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.setusfera.app.extraction.DynamicPageWebView
 import com.setusfera.app.crawl.CrawlWorkManager
 import com.setusfera.app.data.CrawlJobStatus
 import com.setusfera.app.data.CrawlQueueEntity
@@ -62,6 +64,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.json.JSONArray
 import org.json.JSONObject
+import org.json.JSONTokener
 import java.text.DateFormat
 import java.util.Date
 
@@ -181,6 +184,10 @@ private fun ExtractionScreen(modifier: Modifier = Modifier, database: SetuSferaD
     var pageTitle by remember { mutableStateOf("") }
     var message by remember { mutableStateOf<String?>(null) }
     var loading by remember { mutableStateOf(false) }
+    var renderMode by rememberSaveable { mutableStateOf("static") }
+    var renderedUrl by rememberSaveable { mutableStateOf<String?>(null) }
+    var dynamicPageReady by remember { mutableStateOf(false) }
+    var dynamicWebView by remember { mutableStateOf<WebView?>(null) }
     val profiles by database.selectorProfileDao().observeAll().collectAsState(initial = emptyList())
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
@@ -197,6 +204,40 @@ private fun ExtractionScreen(modifier: Modifier = Modifier, database: SetuSferaD
         if (uri != null) scope.launch { runCatching { context.contentResolver.openOutputStream(uri)?.bufferedWriter()?.use { it.write(com.setusfera.app.extraction.ExportFormatter.xml(extracted)) } }.onFailure { message = it.message } }
     }
 
+    suspend fun processPageHtml(html: String, sourceUrl: String, statusCode: Int, dynamic: Boolean) {
+        require(html.length <= 2 * 1024 * 1024) { context.getString(R.string.dynamic_dom_too_large) }
+        val title = withContext(Dispatchers.Default) { HtmlExtractor.pageTitle(html) }
+        val structured = if (structuredMode) withContext(Dispatchers.Default) {
+            StructuredHtmlExtractor.extractFromDefinitions(html, structuredDefinitions)
+        } else emptyMap()
+        val values = if (structuredMode) structured.values.flatten() else withContext(Dispatchers.Default) {
+            HtmlExtractor.extractValues(html, selector, extractionMode, attributeName, regexPattern, regexReplacement)
+        }
+        val structuredJson = if (structuredMode) JSONObject().apply {
+            structured.forEach { (field, items) -> put(field, JSONArray(items)) }
+        }.toString() else null
+        val savedSelector = if (structuredMode) structuredDefinitions.trim() else selector.trim()
+        withContext(Dispatchers.IO) {
+            database.extractionRunDao().insert(
+                ExtractionRunEntity(
+                    sourceUrl = sourceUrl, pageTitle = title, selector = savedSelector,
+                    httpStatus = statusCode, resultsJson = JSONArray(values).toString(),
+                    structuredResultsJson = structuredJson,
+                    extractionType = if (structuredMode) "structured" else "simple"
+                )
+            )
+        }
+        pageTitle = title
+        extracted = values
+        structuredResults = structured
+        message = when {
+            dynamic -> context.getString(R.string.dynamic_extract_success, values.size)
+            values.isEmpty() -> context.getString(R.string.extract_no_matches)
+            else -> context.getString(R.string.extract_success, values.size, statusCode)
+        }
+    }
+
+
     Column(modifier.verticalScroll(rememberScrollState()).padding(20.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)) {
         Text(stringResource(R.string.extract_title), style = MaterialTheme.typography.headlineMedium)
@@ -204,6 +245,14 @@ private fun ExtractionScreen(modifier: Modifier = Modifier, database: SetuSferaD
         OutlinedTextField(value = url, onValueChange = { url = it }, modifier = Modifier.fillMaxWidth(),
             label = { Text(stringResource(R.string.extract_url_label)) },
             placeholder = { Text("https://example.com") }, singleLine = true)
+        androidx.compose.foundation.layout.Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            androidx.compose.material3.FilterChip(selected = renderMode == "static",
+                onClick = { renderMode = "static"; dynamicWebView = null },
+                label = { Text(stringResource(R.string.render_mode_static)) })
+            androidx.compose.material3.FilterChip(selected = renderMode == "dynamic",
+                onClick = { renderMode = "dynamic" },
+                label = { Text(stringResource(R.string.render_mode_dynamic)) })
+        }
         androidx.compose.foundation.layout.Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             androidx.compose.material3.FilterChip(selected = !structuredMode,
                 onClick = { structuredMode = false }, label = { Text(stringResource(R.string.extract_single_mode)) })
@@ -244,7 +293,8 @@ private fun ExtractionScreen(modifier: Modifier = Modifier, database: SetuSferaD
                 modifier = Modifier.fillMaxWidth(), label = { Text(stringResource(R.string.extract_replacement_label)) }, singleLine = true)
         }
         val extractionInputValid = if (structuredMode) structuredDefinitions.isNotBlank() else selector.isNotBlank()
-    Button(onClick = {
+    if (renderMode == "static") {
+        Button(onClick = {
             val validated = UrlPolicy.normalizeAndValidate(url)
             if (validated.isFailure) {
                 message = validated.exceptionOrNull()?.message ?: "Invalid URL."
@@ -258,35 +308,7 @@ private fun ExtractionScreen(modifier: Modifier = Modifier, database: SetuSferaD
             scope.launch {
                 try {
                     val page = withContext(Dispatchers.IO) { HttpPageFetcher().fetch(validated.getOrThrow()) }
-                    val title = withContext(Dispatchers.Default) { HtmlExtractor.pageTitle(page.html) }
-                    val structured = if (structuredMode) withContext(Dispatchers.Default) {
-                        StructuredHtmlExtractor.extractFromDefinitions(page.html, structuredDefinitions)
-                    } else emptyMap()
-                    val values = if (structuredMode) structured.values.flatten() else withContext(Dispatchers.Default) {
-                        HtmlExtractor.extractValues(page.html, selector, extractionMode, attributeName, regexPattern, regexReplacement)
-                    }
-                    val structuredJson = if (structuredMode) JSONObject().apply {
-                        structured.forEach { (field, items) -> put(field, JSONArray(items)) }
-                    }.toString() else null
-                    val savedSelector = if (structuredMode) structuredDefinitions.trim() else selector.trim()
-                    withContext(Dispatchers.IO) {
-                        database.extractionRunDao().insert(
-                            ExtractionRunEntity(
-                                sourceUrl = page.finalUrl,
-                                pageTitle = title,
-                                selector = savedSelector,
-                                httpStatus = page.statusCode,
-                                resultsJson = JSONArray(values).toString(),
-                                structuredResultsJson = structuredJson,
-                                extractionType = if (structuredMode) "structured" else "simple"
-                            )
-                        )
-                    }
-                    pageTitle = title
-                    extracted = values
-                    structuredResults = structured
-                    message = if (values.isEmpty()) context.getString(R.string.extract_no_matches)
-                    else context.getString(R.string.extract_success, values.size, page.statusCode)
+                    processPageHtml(page.html, page.finalUrl, page.statusCode, dynamic = false)
                 } catch (error: Exception) {
                     message = error.message ?: context.getString(R.string.extract_failed)
                 } finally { loading = false }
@@ -294,6 +316,61 @@ private fun ExtractionScreen(modifier: Modifier = Modifier, database: SetuSferaD
         }, enabled = !loading && url.isNotBlank() && extractionInputValid, modifier = Modifier.fillMaxWidth()) {
             if (loading) CircularProgressIndicator() else Text(stringResource(R.string.extract_run_button))
         }
+    } else {
+        Button(onClick = {
+            val validated = UrlPolicy.normalizeAndValidate(url)
+            if (validated.isFailure) {
+                message = validated.exceptionOrNull()?.message ?: "Invalid URL."
+                renderedUrl = null
+                return@Button
+            }
+            renderedUrl = validated.getOrThrow()
+            dynamicPageReady = false
+            dynamicWebView = null
+            message = context.getString(R.string.dynamic_render_starting)
+            extracted = emptyList()
+            structuredResults = emptyMap()
+        }, enabled = !loading && url.isNotBlank(), modifier = Modifier.fillMaxWidth()) {
+            Text(stringResource(R.string.dynamic_render_button))
+        }
+        renderedUrl?.let { activeUrl ->
+            DynamicPageWebView(
+                url = activeUrl,
+                modifier = Modifier.fillMaxWidth().height(320.dp),
+                onWebViewReady = { dynamicWebView = it },
+                onPageFinished = {
+                    dynamicPageReady = true
+                    message = context.getString(R.string.dynamic_page_loaded)
+                },
+                onPageError = { detail ->
+                    dynamicPageReady = false
+                    message = context.getString(R.string.dynamic_page_failed, detail)
+                }
+            )
+            Button(onClick = {
+                val view = dynamicWebView
+                if (view == null) {
+                    message = context.getString(R.string.dynamic_page_not_ready)
+                    return@Button
+                }
+                loading = true
+                message = null
+                view.evaluateJavascript("(function(){return document.documentElement ? document.documentElement.outerHTML : '';})()") { encoded ->
+                    scope.launch {
+                        try {
+                            val html = JSONObject().put("value", JSONTokener(encoded).nextValue()).getString("value")
+                            require(html.isNotBlank()) { context.getString(R.string.dynamic_page_empty) }
+                            processPageHtml(html, activeUrl, statusCode = 0, dynamic = true)
+                        } catch (error: Exception) {
+                            message = error.message ?: context.getString(R.string.extract_failed)
+                        } finally { loading = false }
+                    }
+                }
+            }, enabled = dynamicPageReady && !loading && extractionInputValid, modifier = Modifier.fillMaxWidth()) {
+                if (loading) CircularProgressIndicator() else Text(stringResource(R.string.dynamic_extract_button))
+            }
+        }
+    }
 
         OutlinedTextField(value = profileName, onValueChange = { profileName = it },
             modifier = Modifier.fillMaxWidth(), label = { Text(stringResource(R.string.profile_name_label)) },
@@ -570,7 +647,8 @@ private fun DataScreen(modifier: Modifier = Modifier, database: SetuSferaDatabas
                                     }
                                 }
                             }
-                            Text(stringResource(R.string.history_status, run.httpStatus, values.size),
+                            Text(if (run.httpStatus == 0) stringResource(R.string.history_dynamic_status, values.size)
+                                else stringResource(R.string.history_status, run.httpStatus, values.size),
                                 style = MaterialTheme.typography.labelSmall)
                             Text(DateFormat.getDateTimeInstance().format(Date(run.createdAt)),
                                 style = MaterialTheme.typography.labelSmall)

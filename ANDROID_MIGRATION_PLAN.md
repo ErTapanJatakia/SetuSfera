@@ -30,7 +30,7 @@ No Android manifest, Gradle build, Kotlin/Java application source, or APK build 
 | Existing capability concept | Android implementation candidate | Feasibility / qualification |
 |---|---|---|
 | HTTP GET/POST and headers | Android HTTP client with explicit timeouts, redirects, TLS validation and cancellation | High; no TLS impersonation promise |
-| Dynamic page rendering | Android WebView with JavaScript enabled per user/site policy | High; not full desktop browser automation |
+| Dynamic page rendering | Android WebView with explicit user opt-in, same-origin top-level navigation, public-resource checks and no JS bridge | Implemented baseline; not full desktop browser automation |
 | CSS selectors | HTML parser plus CSS selector engine | High; implemented |
 | XPath | Optional XPath-capable parser, subject to compatibility and license review | Medium-high |
 | Text, regex and attribute extraction | Native extraction engine over parsed DOM | High; implemented |
@@ -57,7 +57,7 @@ No Android manifest, Gradle build, Kotlin/Java application source, or APK build 
 - **Application layers:** UI/presentation → use cases → domain models → data/repository layer.
 - **Networking:** Android-compatible HTTP client with strict timeouts, cancellation and standard TLS validation.
 - **HTML parsing:** HTML5 parser with CSS selector support; XPath remains optional pending library review.
-- **Dynamic content:** Android WebView isolated behind a browser-rendering interface.
+- **Dynamic content:** Android WebView isolated behind a dedicated Compose component; JavaScript is enabled only in explicit dynamic-rendering mode, with no JS bridge, no file/content access, no mixed content, TLS error cancellation, same-origin top-level navigation and public-address resource checks.
 - **Persistence:** Room/SQLite for profiles, extraction rules, jobs, queue state, history and preferences.
 - **Background execution:** WorkManager for durable jobs, with explicit foreground execution for long-running user-visible crawls where Android requires it.
 - **Concurrency:** Kotlin coroutines and bounded per-host dispatch.
@@ -89,7 +89,7 @@ No Android manifest, Gradle build, Kotlin/Java application source, or APK build 
 | 5 | Static fetching and extraction | Implemented; CI verified | URL policy, bounded HTTP fetcher, CSS text/attribute/regex extraction and tests |
 | 6 | Local persistence, profiles and exports | Implemented; further validation | Room history, selector profiles, structured profile persistence and JSON/JSONL/CSV/XML exports |
 | 7 | Structured extraction | Implemented; CI verified | Multi-field CSS extraction engine, UI, profile persistence, history and export support |
-| 8 | Dynamic rendering and crawler | In progress | WorkManager batch execution, robots retrieval/enforcement, same-host redirect controls, bounded queue, pause/resume/cancel UI, crawl result exports and conditional lifecycle transitions implemented; WebView remains |
+| 8 | Dynamic rendering and crawler | In progress | WorkManager batch execution, robots retrieval/enforcement, same-host redirect controls, bounded queue, pause/resume/cancel UI, crawl result exports, conditional lifecycle transitions and opt-in isolated WebView DOM extraction implemented; device/instrumentation validation remains |
 | 9 | Security hardening and RuStore release | Pending | SSRF/DNS hardening, dependency/license audit, privacy review, phone/tablet tests, signed APK and RuStore package |
 
 ## 7. Release gates

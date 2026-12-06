@@ -19,7 +19,7 @@
     <string name="foundation_status_title">Local extraction and structured profiles implemented</string>
     <string name="foundation_status_body">Static HTML fetching, CSS text and attribute extraction, regex transforms, structured fields, local history, selector profiles and exports are implemented. Crawler policy and durable job storage foundations are in place; background execution and dynamic rendering are still under development.</string>
     <string name="module_implementation_notice">This module is planned and its complete workflow is still under development.</string>
-    <string name="extract_workflow_intro">Enter a public web page and a CSS selector to fetch HTML and preview matching text.</string>
+    <string name="extract_workflow_intro">Enter a public web page, choose static HTML or opt-in JavaScript rendering, and preview matching content.</string>
     <string name="extract_url_label">Page URL</string>
     <string name="extract_selector_label">CSS selector</string>
     <string name="extract_selector_help">Examples: h1, article p, .product-title</string>
@@ -73,4 +73,16 @@
     <string name="crawl_results_empty">No page records are available for this job yet.</string>
     <string name="crawl_result_meta">%1$s · depth %2$d · HTTP %3$s · %4$d links discovered</string>
     <string name="crawl_export_failed">Could not export crawl results.</string>
+    <string name="render_mode_static">Static HTML</string>
+    <string name="render_mode_dynamic">JavaScript rendering</string>
+    <string name="dynamic_render_button">Render page</string>
+    <string name="dynamic_render_starting">Starting isolated page rendering…</string>
+    <string name="dynamic_page_loaded">Page rendered. You can now extract its DOM.</string>
+    <string name="dynamic_page_failed">Page rendering failed: %1$s</string>
+    <string name="dynamic_page_not_ready">Wait until the page finishes rendering.</string>
+    <string name="dynamic_page_empty">The rendered page did not expose an HTML document.</string>
+    <string name="dynamic_dom_too_large">The rendered DOM exceeds the 2 MiB processing limit.</string>
+    <string name="dynamic_extract_button">Extract rendered DOM</string>
+    <string name="dynamic_extract_success">Extracted %1$d result(s) from the rendered DOM. Saved locally; HTTP status is not exposed by WebView.</string>
+    <string name="history_dynamic_status">Rendered DOM · %1$d result(s) (HTTP status unavailable)</string>
 </resources>
