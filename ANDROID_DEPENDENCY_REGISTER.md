@@ -52,7 +52,11 @@ Official version/license references:
 - Generate a dependency/SBOM report from the actual resolved Gradle graph before release.
 - No dependency is considered approved for shipping until its exact artifact version, transitive dependencies, license and release status are recorded.
 
-## 6. Version-lock gate
+## 6. CI resolution note
+
+GitHub Actions run [47622607040](https://github.com/ErTapanJatakia/SetuSfera/actions/runs/47622607040) failed before project configuration because Gradle could not resolve the published `org.jetbrains.kotlin.plugin.compose` 2.2.10 plugin marker. The marker is listed in the Gradle Plugin Portal. The plugin repository is now explicitly ordered first in `pluginManagement` to avoid relying on fallback resolution order. This is a repository-resolution mitigation; it is not yet CI-verified.
+
+## 7. Version-lock gate
 
 For reproducible builds and release:
 1. Verify AGP 9.5.3's required Gradle version and JDK.
